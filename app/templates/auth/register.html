@@ -1,0 +1,106 @@
+{% extends "layouts/minimal.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}Sign up — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-topbar">
+    <a href="{{ url_for('customer.home') }}" class="brand-link">
+      <span class="brand-badge">Z</span>
+      <span class="brand-name">{{ brand_name }}</span>
+    </a>
+    <a href="{{ url_for('customer.home') }}" class="btn btn-ghost btn-sm">{{ icon("arrow-left", 16) }} Back to Menu</a>
+  </div>
+
+  <div class="auth-split" id="auth-split">
+    <div class="auth-split-visual">
+      <img src="/static/images/dishes/paneer-tikka.jpg" alt="Charred paneer tikka" onerror="this.src='/static/images/fallback-dish.svg'">
+      <div class="auth-scrim">
+        <p class="eyebrow" style="color:#ffd8ce;">{{ brand_name }} · New Member</p>
+        <h2>Order from local kitchens across {{ default_city }} in seconds.</h2>
+        <ul class="auth-perks">
+          <li>{{ icon("check", 16) }} Unlock welcome coupons like WELCOME100</li>
+          <li>{{ icon("check", 16) }} Save Home, Work & custom map-pinned addresses</li>
+          <li>{{ icon("check", 16) }} Rate delivered meals & reorder in one tap</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="auth-split-pane">
+      <div class="auth-card" id="auth-card">
+        <div class="auth-tabs" role="tablist" aria-label="Account mode">
+          <a href="{{ url_for('auth.login_page', next=next_url) }}" class="auth-tab">Sign in</a>
+          <a href="{{ url_for('auth.register_page', next=next_url) }}" class="auth-tab is-active" aria-current="page">Sign up</a>
+        </div>
+
+        <p class="eyebrow">Create account</p>
+        <h1 class="auth-title">Join {{ brand_name }}</h1>
+        <p class="muted" style="margin:0 0 1.2rem;font-size:0.94rem;">All public sign-ups start as customer accounts.</p>
+
+        <form method="post" action="{{ url_for('auth.register_page') }}" class="form-grid" id="register-form" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+          <input type="hidden" name="next" value="{{ next_url }}">
+
+          <div class="field">
+            <label for="name">Full name</label>
+            <input id="name" name="name" type="text" required value="{{ form_data.name }}" autocomplete="name" placeholder="Ananya Rao">
+            {% if errors.name %}<p class="field-error">{{ errors.name }}</p>{% endif %}
+          </div>
+
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label for="email">Email address</label>
+              <input id="email" name="email" type="email" required value="{{ form_data.email }}" autocomplete="email" placeholder="you@example.com">
+              {% if errors.email %}<p class="field-error">{{ errors.email }}</p>{% endif %}
+            </div>
+            <div class="field">
+              <label for="phone">Phone <span class="faint">(optional)</span></label>
+              <input id="phone" name="phone" type="tel" value="{{ form_data.phone }}" autocomplete="tel" placeholder="10-digit mobile">
+              {% if errors.phone %}<p class="field-error">{{ errors.phone }}</p>{% endif %}
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="pw-wrap">
+              <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+              <button type="button" class="pw-toggle" data-toggle-password="password" aria-label="Show password">
+                <span class="pw-eye">{{ icon("eye", 18) }}</span>
+                <span class="pw-eye-off" hidden>{{ icon("eye-off", 18) }}</span>
+              </button>
+            </div>
+            <div class="pw-strength" aria-live="polite">
+              <div class="pw-strength-track"><div class="pw-strength-fill" id="pw-strength-fill"></div></div>
+              <span class="faint" id="pw-strength-label" style="font-size:0.78rem;">Min 8 characters</span>
+            </div>
+            {% if errors.password %}<p class="field-error">{{ errors.password }}</p>{% endif %}
+          </div>
+
+          <div class="field">
+            <label for="confirm_password">Confirm password</label>
+            <div class="pw-wrap">
+              <input id="confirm_password" name="confirm_password" type="password" required minlength="8" autocomplete="new-password" placeholder="Repeat your password">
+              <button type="button" class="pw-toggle" data-toggle-password="confirm_password" aria-label="Show password">
+                <span class="pw-eye">{{ icon("eye", 18) }}</span>
+                <span class="pw-eye-off" hidden>{{ icon("eye-off", 18) }}</span>
+              </button>
+            </div>
+            <p class="faint" id="pw-match-hint" style="margin:0.1rem 0 0;font-size:0.78rem;" hidden></p>
+            {% if errors.confirm_password %}<p class="field-error">{{ errors.confirm_password }}</p>{% endif %}
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full btn-lg">Create account {{ icon("arrow-right", 18) }}</button>
+        </form>
+
+        <div class="auth-foot-links">
+          <p class="muted" style="margin:0;">
+            Already have an account? <a href="{{ url_for('auth.login_page', next=next_url) }}" class="intro-text-link">Sign in</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/onboarding.js') }}" defer></script>
+{% endblock %}

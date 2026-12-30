@@ -1,0 +1,94 @@
+{% extends "layouts/base.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}Checkout — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:1.5rem;">
+  <div class="band-head">
+    <div>
+      <p class="eyebrow">Checkout</p>
+      <h1 class="page-title">Confirm & Place Order</h1>
+    </div>
+    <a href="{{ url_for('cart_views.cart_page') }}" class="btn btn-secondary btn-sm">{{ icon("arrow-left", 15) }} Back to cart</a>
+  </div>
+
+  <div class="two-col-layout">
+    <form id="checkout-form" class="form-grid" data-idempotency-key="{{ idempotency_key }}">
+      <div class="panel">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.85rem;">
+          <h2 class="section-title" style="font-size:1.15rem;">1. Delivery address</h2>
+          <a href="{{ url_for('customer.addresses_page') }}" class="btn btn-secondary btn-sm">+ Add new address</a>
+        </div>
+        {% if addresses %}
+          <div class="form-grid">
+            {% for a in addresses %}
+              <label class="select-card">
+                <input type="radio" name="address_id" value="{{ a.id }}" {% if a.is_default or loop.first %}checked{% endif %}>
+                <div>
+                  <strong>{{ a.label }}</strong> · {{ a.recipient_name }} · {{ a.phone }}
+                  <p class="muted" style="margin:0.15rem 0 0;font-size:0.85rem;">{{ a.formatted }}</p>
+                </div>
+              </label>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="alert alert-warning">
+            No saved address yet. <a href="{{ url_for('customer.addresses_page') }}" style="font-weight:700;color:var(--accent);">Add a delivery address</a> before placing your order.
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title" style="font-size:1.15rem;margin-bottom:0.85rem;">2. Payment method</h2>
+        <div class="form-grid">
+          <label class="select-card">
+            <input type="radio" name="payment_method" value="cod" checked>
+            <div>
+              <strong>Cash on Delivery</strong>
+              <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Pay when your order arrives. Recorded as pending until delivery.</p>
+            </div>
+          </label>
+          <label class="select-card">
+            <input type="radio" name="payment_method" value="mock_online">
+            <div>
+              <strong>Mock Online Payment (Simulation)</strong>
+              <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem;">Test gateway simulation only. No real money or card details are collected.</p>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="field">
+          <label for="notes">Delivery instructions <span class="faint">(optional)</span></label>
+          <textarea id="notes" name="notes" maxlength="300" placeholder="e.g. Call on arrival, leave with security"></textarea>
+        </div>
+      </div>
+
+      <div id="checkout-error" class="alert alert-error" role="alert" hidden></div>
+      <button type="submit" class="btn btn-primary btn-full" id="place-order-btn" {% if not addresses or not cart.meets_min_order %}disabled{% endif %}>
+        Place Order · {{ cart.total_display }}
+      </button>
+    </form>
+
+    <aside class="panel sticky-panel">
+      <h2 class="section-title" style="font-size:1.15rem;margin-bottom:0.65rem;">Order summary</h2>
+      <p class="muted" style="margin:0 0 0.75rem;font-size:0.86rem;">From <strong>{{ cart.restaurant.name }}</strong></p>
+      {% for item in cart["items"] %}
+        <div class="bill-row" style="font-size:0.86rem;">
+          <span>{{ item.quantity }}× {{ item.name }}</span>
+          <span class="tabular">{{ item.line_total_display }}</span>
+        </div>
+      {% endfor %}
+      <div class="bill-row" style="border-top:1px solid var(--line);margin-top:0.5rem;padding-top:0.55rem;"><span>Subtotal</span><span class="tabular">{{ cart.subtotal_display }}</span></div>
+      {% if cart.addons_paise > 0 %}<div class="bill-row"><span>Add-ons</span><span class="tabular">{{ cart.addons_display }}</span></div>{% endif %}
+      {% if cart.discount_paise > 0 %}<div class="bill-row discount-text"><span>Discount ({{ cart.coupon.code }})</span><span class="tabular">-{{ cart.discount_display }}</span></div>{% endif %}
+      <div class="bill-row"><span>Delivery fee</span><span class="tabular">{{ cart.delivery_fee_display }}</span></div>
+      <div class="bill-row"><span>GST ({{ cart.tax_rate_percent }}%)</span><span class="tabular">{{ cart.tax_display }}</span></div>
+      <div class="bill-row bill-total"><span>Amount due</span><span class="tabular">{{ cart.total_display }}</span></div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/checkout.js') }}" defer></script>
+{% endblock %}

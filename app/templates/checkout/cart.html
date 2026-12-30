@@ -1,0 +1,111 @@
+{% extends "layouts/base.html" %}
+{% from "components/_icons.html" import icon, diet_mark %}
+{% block title %}Your Cart — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:1.5rem;">
+  <div class="band-head">
+    <div>
+      <p class="eyebrow">Order Bag</p>
+      <h1 class="page-title">Shopping Cart</h1>
+    </div>
+    {% if cart.restaurant %}
+      <a href="{{ url_for('restaurants.restaurant_detail', restaurant_id=cart.restaurant.id) }}" class="btn btn-secondary btn-sm">Add more from {{ cart.restaurant.name }}</a>
+    {% endif %}
+  </div>
+
+  <div id="cart-page-root">
+    {% if cart["items"] %}
+      <div class="two-col-layout">
+        <div class="panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:0.85rem;border-bottom:1px solid var(--ink);margin-bottom:0.25rem;">
+            <div>
+              <strong style="font-family:var(--font-display);font-size:1.15rem;">{{ cart.restaurant.name }}</strong>
+              <p class="faint" style="margin:0;font-size:0.82rem;">{{ cart.restaurant.area }} · {{ cart.restaurant.delivery_time_mins }} mins · Min {{ cart.restaurant.min_order_display }}</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="clear-cart-btn">Clear cart</button>
+          </div>
+
+          <div id="cart-lines">
+            {% for item in cart["items"] %}
+              <div class="cart-line" data-cart-line="{{ item.id }}">
+                <div>
+                  <div style="display:flex;align-items:center;gap:0.45rem;">
+                    {{ diet_mark(item.is_veg) }}
+                    <strong>{{ item.name }}</strong>
+                  </div>
+                  <p class="faint tabular" style="margin:0.15rem 0 0;font-size:0.82rem;">{{ item.unit_price_display }} each</p>
+                  {% if item.addons %}
+                    <p class="cart-addons-txt">
+                      {% for a in item.addons %}{{ a.name }} ({{ a.price_display }}){% if not loop.last %}, {% endif %}{% endfor %}
+                    </p>
+                  {% endif %}
+                  {% if item.special_instructions %}
+                    <p class="cart-addons-txt">Note: {{ item.special_instructions }}</p>
+                  {% endif %}
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.45rem;">
+                  <div class="qty-stepper">
+                    <button type="button" class="qty-btn" data-cart-qty="{{ item.id }}" data-next-qty="{{ item.quantity - 1 }}" aria-label="Decrease quantity">{{ icon("minus", 14) }}</button>
+                    <span class="qty-val tabular">{{ item.quantity }}</span>
+                    <button type="button" class="qty-btn" data-cart-qty="{{ item.id }}" data-next-qty="{{ item.quantity + 1 }}" aria-label="Increase quantity">{{ icon("plus", 14) }}</button>
+                  </div>
+                  <strong class="tabular">{{ item.line_total_display }}</strong>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <aside class="panel sticky-panel">
+          <h2 class="section-title" style="font-size:1.15rem;margin-bottom:0.85rem;">Apply coupon</h2>
+          <form id="coupon-form" style="display:flex;gap:0.5rem;margin-bottom:0.65rem;">
+            <input type="text" id="coupon-code-input" class="filter-input" value="{{ cart.coupon.code if cart.coupon else '' }}" placeholder="Enter code e.g. WELCOME100" style="flex:1 1 auto;text-transform:uppercase;">
+            <button type="submit" class="btn btn-dark btn-sm">Apply</button>
+          </form>
+          <p id="coupon-msg" class="field-error" {% if not cart.coupon_error %}hidden{% endif %}>{{ cart.coupon_error or '' }}</p>
+          {% if cart.coupon %}
+            <div style="display:flex;align-items:center;justify-content:space-between;background:var(--veg-soft);color:var(--veg);padding:0.45rem 0.7rem;border-radius:6px;font-size:0.82rem;font-weight:600;margin-bottom:0.75rem;">
+              <span>Applied: {{ cart.coupon.code }}</span>
+              <button type="button" id="remove-coupon-btn" style="background:none;border:0;color:var(--veg);text-decoration:underline;font-size:0.78rem;">Remove</button>
+            </div>
+          {% elif coupons %}
+            <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.85rem;">
+              {% for c in coupons %}
+                <button type="button" class="coupon-code-pill" data-apply-code="{{ c.code }}" style="border:1px dashed var(--accent);">{{ c.code }}</button>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <h2 class="section-title" style="font-size:1.15rem;margin:0.85rem 0 0.5rem;">Bill details</h2>
+          <div class="bill-row"><span>Item subtotal</span><span class="tabular">{{ cart.subtotal_display }}</span></div>
+          {% if cart.addons_paise > 0 %}
+            <div class="bill-row"><span>Add-ons</span><span class="tabular">{{ cart.addons_display }}</span></div>
+          {% endif %}
+          {% if cart.discount_paise > 0 %}
+            <div class="bill-row discount-text"><span>Coupon discount</span><span class="tabular">-{{ cart.discount_display }}</span></div>
+          {% endif %}
+          <div class="bill-row"><span>Delivery fee</span><span class="tabular">{{ cart.delivery_fee_display }}</span></div>
+          <div class="bill-row"><span>GST ({{ cart.tax_rate_percent }}% tax-excl.)</span><span class="tabular">{{ cart.tax_display }}</span></div>
+          <div class="bill-row bill-total"><span>Total payable</span><span class="tabular">{{ cart.total_display }}</span></div>
+
+          {% if not cart.meets_min_order %}
+            <div class="alert alert-warning" style="margin-top:0.85rem;">Add {{ cart.min_order_shortfall_display }} more to meet the minimum order of {{ cart.restaurant.min_order_display }}.</div>
+            <a href="{{ url_for('restaurants.restaurant_detail', restaurant_id=cart.restaurant.id) }}" class="btn btn-secondary btn-full" style="margin-top:0.75rem;">Add more items</a>
+          {% else %}
+            <a href="{{ url_for('cart_views.checkout_page') }}" class="btn btn-primary btn-full" style="margin-top:1rem;">Proceed to Checkout {{ icon("arrow-right", 16) }}</a>
+          {% endif %}
+        </aside>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h2>Your cart is empty</h2>
+        <p>Browse our twelve local kitchens and customize your meal with add-ons.</p>
+        <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-primary">Explore Restaurants</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cart.js') }}" defer></script>
+{% endblock %}

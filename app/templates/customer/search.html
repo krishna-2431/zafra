@@ -1,0 +1,74 @@
+{% extends "layouts/base.html" %}
+{% from "components/_icons.html" import icon, diet_mark %}
+{% from "components/_restaurant_card.html" import restaurant_card with context %}
+{% block title %}Search — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:1.5rem;">
+  <h1 class="page-title" style="margin-bottom:0.85rem;">Search kitchens & dishes</h1>
+  <form method="get" action="{{ url_for('customer.search_page') }}" class="filter-bar">
+    <input type="search" name="q" value="{{ query }}" class="filter-input" placeholder="Try biryani, masala dosa, pizza, paneer..." style="flex:1 1 240px;">
+    <select name="cuisine" class="filter-select">
+      <option value="">All cuisines</option>
+      {% for c in cuisines %}
+        <option value="{{ c }}" {% if cuisine == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <select name="diet" class="filter-select">
+      <option value="all" {% if diet == 'all' %}selected{% endif %}>All</option>
+      <option value="veg" {% if diet == 'veg' %}selected{% endif %}>Veg only</option>
+      <option value="nonveg" {% if diet == 'nonveg' %}selected{% endif %}>Non-veg</option>
+    </select>
+    <select name="sort" class="filter-select">
+      <option value="popular" {% if sort == 'popular' %}selected{% endif %}>Popular</option>
+      <option value="rating" {% if sort == 'rating' %}selected{% endif %}>Rating</option>
+      <option value="delivery_time" {% if sort == 'delivery_time' %}selected{% endif %}>Delivery time</option>
+      <option value="price_low" {% if sort == 'price_low' %}selected{% endif %}>Price low to high</option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Search</button>
+  </form>
+
+  {% if restaurants or dishes %}
+    {% if dishes %}
+      <section style="margin-bottom:2rem;">
+        <h2 class="section-title" style="margin-bottom:0.5rem;">Dishes ({{ dishes|length }})</h2>
+        <div class="dish-grid">
+          {% for dish in dishes %}
+            <article class="dish-row">
+              <div class="dish-info">
+                <div class="dish-meta">
+                  {{ diet_mark(dish.is_veg) }}
+                  <a href="{{ url_for('restaurants.restaurant_detail', restaurant_id=dish.restaurant_id) }}" class="faint" style="font-size:0.75rem;text-decoration:none;font-weight:600;">{{ dish.restaurant_name }}</a>
+                </div>
+                <button type="button" class="dish-name" data-open-dish="{{ dish.id }}">{{ dish.name }}</button>
+                <p class="dish-price tabular">{{ dish.price_display }}</p>
+                <p class="dish-desc">{{ dish.description }}</p>
+              </div>
+              <div class="dish-media">
+                <button type="button" class="dish-thumb-btn" data-open-dish="{{ dish.id }}">
+                  <img src="{{ dish.image_url }}" alt="{{ dish.name }}" loading="lazy" onerror="this.src='/static/images/fallback-dish.svg'">
+                </button>
+                <div class="dish-add-float"><button type="button" class="btn-add-float" data-open-dish="{{ dish.id }}">ADD</button></div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    {% if restaurants %}
+      <section>
+        <h2 class="section-title" style="margin-bottom:0.85rem;">Kitchens ({{ pagination.total }})</h2>
+        <div class="rest-grid">
+          {% for r in restaurants %}{{ restaurant_card(r) }}{% endfor %}
+        </div>
+      </section>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <h2>No results for "{{ query }}"</h2>
+      <p>Try searching for biryani, dosa, momos, pizza, or browse all kitchens.</p>
+      <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-primary">Browse kitchens</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

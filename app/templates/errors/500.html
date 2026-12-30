@@ -1,0 +1,12 @@
+{% extends "layouts/base.html" %}
+{% block title %}Server Error — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding:3.5rem 1rem;">
+  <div class="empty-state" style="max-width:520px;margin:0 auto;">
+    <p class="eyebrow">Error 500</p>
+    <h1 class="page-title">{{ message or 'Something went wrong.' }}</h1>
+    <p>Please try again shortly or head back to the home page.</p>
+    <a href="{{ url_for('customer.home') }}" class="btn btn-primary">Back to Home</a>
+  </div>
+</div>
+{% endblock %}

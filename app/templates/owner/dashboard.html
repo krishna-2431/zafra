@@ -1,0 +1,58 @@
+{% extends "layouts/owner_base.html" %}
+{% block title %}Owner Dashboard — {{ restaurant.name }}{% endblock %}
+{% block content %}
+<div class="band-head">
+  <div>
+    <p class="eyebrow">Restaurant Analytics (Development Data)</p>
+    <h1 class="page-title">{{ restaurant.name }}</h1>
+    <p class="muted" style="margin:0.15rem 0 0;">{{ restaurant.cuisine }} · {{ restaurant.area }} · {{ metrics.available_dishes }} / {{ metrics.total_dishes }} dishes available</p>
+  </div>
+  <a href="{{ url_for('owner.add_dish') }}" class="btn btn-primary btn-sm">+ Add Dish</a>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card"><p class="kpi-label">Total Orders</p><p class="kpi-value tabular">{{ metrics.total_orders }}</p></div>
+  <div class="kpi-card"><p class="kpi-label">Today's Orders</p><p class="kpi-value tabular">{{ metrics.today_orders }}</p></div>
+  <div class="kpi-card"><p class="kpi-label">Pending / Active</p><p class="kpi-value tabular">{{ metrics.pending_orders }}</p></div>
+  <div class="kpi-card"><p class="kpi-label">Completed Revenue</p><p class="kpi-value tabular">{{ metrics.revenue_display }}</p></div>
+</div>
+
+<div class="two-col-layout">
+  <div>
+    <div class="band-head">
+      <h2 class="section-title" style="font-size:1.15rem;">Recent orders</h2>
+      <a href="{{ url_for('owner.orders') }}" class="muted" style="font-size:0.84rem;font-weight:600;text-decoration:none;">View all →</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Total</th><th></th></tr></thead>
+        <tbody>
+          {% for o in metrics.recent_orders %}
+            <tr>
+              <td class="tabular"><strong>{{ o.order_number }}</strong></td>
+              <td>{{ o.recipient_name }}</td>
+              <td><span class="status-pill status-{{ o.status }}">{{ o.status | status_label }}</span></td>
+              <td class="tabular">{{ o.total_display }}</td>
+              <td><a href="{{ url_for('owner.order_detail', order_id=o.id) }}" class="btn btn-secondary btn-sm">Manage</a></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="muted">No orders received yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <h2 class="section-title" style="font-size:1.15rem;margin-bottom:0.75rem;">Best-selling dishes</h2>
+    {% for b in metrics.best_sellers %}
+      <div class="bill-row">
+        <span><strong>{{ b.dish_name }}</strong> <span class="faint">({{ b.quantity }} sold)</span></span>
+        <span class="tabular">{{ b.revenue_display }}</span>
+      </div>
+    {% else %}
+      <p class="muted" style="margin:0;">Sales appear here once orders are placed.</p>
+    {% endfor %}
+  </aside>
+</div>
+{% endblock %}

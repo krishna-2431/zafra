@@ -1,0 +1,102 @@
+{% extends "layouts/minimal.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}Rider Delivery {{ order.order_number }} — {{ brand_name }}{% endblock %}
+{% block head_extra %}
+{% if geo.ola_maps_api_key %}
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
+{% endif %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:1.1rem;padding-bottom:2rem;max-width:960px;margin:0 auto;" id="rider-root" data-order-id="{{ order.id }}">
+  <div class="band-head">
+    <div>
+      <p class="eyebrow">Rider Dispatch</p>
+      <h1 class="page-title tabular">{{ order.order_number }}</h1>
+      <p class="muted" style="margin:0.15rem 0 0;">{{ order.restaurant_name }} → {{ order.recipient_name }}</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+      <span class="live-pill" id="ws-status-pill"><span class="live-dot"></span><span id="ws-status-text">Connecting...</span></span>
+      <span class="status-pill status-{{ order.status }}">{{ order.status | status_label }}</span>
+      <form action="{{ url_for('rider.rider_logout') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+        <button type="submit" class="btn btn-ghost btn-sm">Switch Order</button>
+      </form>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack" style="margin:0 0 0.9rem;">
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}" role="status">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="panel" style="margin-bottom:1rem;">
+    <div id="rider-map" class="zafra-map" aria-label="Rider live delivery map"></div>
+
+    <div class="track-metrics">
+      <div class="track-metric-box">
+        <div class="track-metric-label">Distance left</div>
+        <div class="track-metric-val tabular" id="rider-distance">{{ geo.distance_km }} km</div>
+      </div>
+      <div class="track-metric-box">
+        <div class="track-metric-label">Est. arrival</div>
+        <div class="track-metric-val tabular" id="rider-eta">~{{ order.estimated_minutes }} min</div>
+      </div>
+      <div class="track-metric-box">
+        <div class="track-metric-label">Last ping</div>
+        <div class="track-metric-val tabular" id="rider-ping" style="font-size:0.95rem;">{{ 'Live' if geo.rider else 'Waiting' }}</div>
+      </div>
+    </div>
+
+    <div style="display:grid;gap:0.6rem;margin-top:0.75rem;">
+      <button type="button" class="btn btn-primary btn-full" id="rider-gps-btn">Start Live GPS Sharing</button>
+      <button type="button" class="btn btn-secondary btn-full" id="rider-sim-btn">Simulate Ride (Demo)</button>
+    </div>
+    <p class="faint" id="rider-gps-msg" style="margin:0.6rem 0 0;font-size:0.82rem;">Tap <strong>Start Live GPS Sharing</strong> on your phone to stream coordinates live to the customer and admin.</p>
+    <p class="faint" id="map-engine-label" style="margin:0.25rem 0 0;font-size:0.78rem;"></p>
+  </div>
+
+  <div class="two-col-layout">
+    <div class="panel">
+      <h2 class="section-title" style="font-size:1.08rem;margin-bottom:0.5rem;">Customer drop-off</h2>
+      <p style="margin:0;"><strong>{{ order.recipient_name }}</strong></p>
+      <p class="muted" style="margin:0.25rem 0;">{{ order.delivery_address }}</p>
+      <a href="tel:{{ order.phone }}" class="btn btn-secondary btn-sm" style="margin-top:0.4rem;">Call {{ order.phone }}</a>
+      {% if order.notes %}<p class="faint" style="margin:0.55rem 0 0;font-size:0.84rem;"><strong>Note:</strong> {{ order.notes }}</p>{% endif %}
+    </div>
+
+    <div class="panel">
+      <h2 class="section-title" style="font-size:1.08rem;margin-bottom:0.5rem;">Update delivery status</h2>
+      {% if allowed_next %}
+        <div style="display:flex;flex-direction:column;gap:0.55rem;">
+          {% for nxt in allowed_next %}
+            <form action="{{ url_for('rider.update_status', order_id=order.id) }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+              <input type="hidden" name="status" value="{{ nxt }}">
+              <button type="submit" class="btn btn-dark btn-full">Mark as {{ nxt | status_label }}</button>
+            </form>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted" style="margin:0;font-size:0.88rem;">Current status: <strong>{{ order.status | status_label }}</strong>. Status updates appear here once the kitchen marks the order Ready for Pickup.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script id="rider-geo-data" type="application/json">{{ geo | tojson }}</script>
+{% endblock %}
+{% block scripts %}
+{% if geo.ola_maps_api_key %}
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="" defer></script>
+{% endif %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous" defer></script>
+<script src="{{ url_for('static', filename='js/zafra-map.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/rider.js') }}" defer></script>
+{% endblock %}

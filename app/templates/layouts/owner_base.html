@@ -1,0 +1,59 @@
+{% from "components/_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token_value }}">
+  <title>{% block title %}Partner Console — {{ brand_name }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/owner.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body data-authenticated="true">
+  <div class="owner-shell">
+    <aside class="owner-sidebar">
+      <a href="{{ url_for('owner.dashboard') }}" class="owner-brand">
+        <span class="brand-badge">Z</span>
+        <div>
+          <div style="font-family:var(--font-display);font-weight:700;font-size:1.1rem;line-height:1;">{{ brand_name }} Partner</div>
+          <div style="font-size:0.72rem;color:#b8afa4;">{{ restaurant.name if restaurant is defined else 'Owner Console' }}</div>
+        </div>
+      </a>
+
+      <nav class="owner-nav" aria-label="Owner navigation">
+        <a href="{{ url_for('owner.dashboard') }}" class="owner-nav-link {% if request.endpoint == 'owner.dashboard' %}is-active{% endif %}">{{ icon("grid", 17) }}<span>Dashboard</span></a>
+        <a href="{{ url_for('owner.orders') }}" class="owner-nav-link {% if request.endpoint in ('owner.orders','owner.order_detail') %}is-active{% endif %}">{{ icon("receipt", 17) }}<span>Orders</span></a>
+        <a href="{{ url_for('owner.menu') }}" class="owner-nav-link {% if request.endpoint in ('owner.menu','owner.edit_dish') %}is-active{% endif %}">{{ icon("utensils", 17) }}<span>Menu</span></a>
+        <a href="{{ url_for('owner.add_dish') }}" class="owner-nav-link {% if request.endpoint == 'owner.add_dish' %}is-active{% endif %}">{{ icon("plus", 17) }}<span>Add Dish</span></a>
+        <a href="{{ url_for('customer.home') }}" class="owner-nav-link">{{ icon("store", 17) }}<span>View Storefront</span></a>
+        <form action="{{ url_for('auth.logout_action') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+          <button type="submit" class="owner-nav-link" style="width:100%;">{{ icon("log-out", 17) }}<span>Sign out</span></button>
+        </form>
+      </nav>
+    </aside>
+
+    <main class="owner-main">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" style="margin:0 0 1rem;">
+            {% for cat, msg in messages %}
+              <div class="alert alert-{{ cat }}" role="status">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/core.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

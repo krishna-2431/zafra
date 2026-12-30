@@ -1,0 +1,86 @@
+{% extends "layouts/owner_base.html" %}
+{% block title %}{{ 'Edit' if dish else 'Add' }} Dish — {{ restaurant.name }}{% endblock %}
+{% block content %}
+<div class="band-head">
+  <div>
+    <p class="eyebrow">Menu Editor</p>
+    <h1 class="page-title">{{ 'Edit ' ~ dish.name if dish else 'Add New Dish' }}</h1>
+  </div>
+  <a href="{{ url_for('owner.menu') }}" class="btn btn-secondary btn-sm">← Back to menu</a>
+</div>
+
+{% if errors._form %}<div class="alert alert-error" style="margin-bottom:1rem;">{{ errors._form }}</div>{% endif %}
+
+<div class="two-col-layout">
+  <form method="post" class="panel form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+    <input type="hidden" name="action" value="update">
+    <div class="field"><label for="name">Dish name</label><input id="name" name="name" required value="{{ dish.name if dish else '' }}">{% if errors.name %}<p class="field-error">{{ errors.name }}</p>{% endif %}</div>
+    <div class="form-grid form-grid-2">
+      <div class="field">
+        <label for="category_id">Category</label>
+        <select id="category_id" name="category_id">
+          <option value="">Choose category</option>
+          {% for c in categories %}
+            <option value="{{ c.id }}" {% if dish and dish.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.category_id %}<p class="field-error">{{ errors.category_id }}</p>{% endif %}
+      </div>
+      {% if not dish %}
+        <div class="field"><label for="new_category_name">Or create new category</label><input id="new_category_name" name="new_category_name" placeholder="e.g. Seasonal Specials"></div>
+      {% endif %}
+    </div>
+    <div class="form-grid form-grid-2">
+      <div class="field"><label for="price_rupees">Price (₹)</label><input id="price_rupees" name="price_rupees" required value="{{ '%.2f'|format(dish.price_paise / 100) if dish else '' }}" placeholder="e.g. 290 or 290.50">{% if errors.price_rupees %}<p class="field-error">{{ errors.price_rupees }}</p>{% endif %}</div>
+      <div class="field"><label for="prep_time_mins">Prep time (mins)</label><input id="prep_time_mins" name="prep_time_mins" type="number" min="5" max="180" value="{{ dish.prep_time_mins if dish else 20 }}"></div>
+    </div>
+    <div class="field"><label for="description">Description</label><textarea id="description" name="description" required>{{ dish.description if dish else '' }}</textarea>{% if errors.description %}<p class="field-error">{{ errors.description }}</p>{% endif %}</div>
+    <div class="field">
+      <label for="image_url">Photo URL (/static/... or https://...)</label>
+      <input id="image_url" name="image_url" value="{{ dish.image_url if dish else '/static/images/dishes/butter-chicken.jpg' }}" list="preset-imgs">
+      <datalist id="preset-imgs">{% for u in preset_images %}<option value="{{ u }}">{% endfor %}</datalist>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:1.25rem;">
+      <label style="display:flex;align-items:center;gap:0.4rem;"><input type="checkbox" name="is_veg" value="1" {% if not dish or dish.is_veg %}checked{% endif %} style="accent-color:var(--veg);"> Vegetarian</label>
+      <label style="display:flex;align-items:center;gap:0.4rem;"><input type="checkbox" name="is_bestseller" value="1" {% if dish and dish.is_bestseller %}checked{% endif %} style="accent-color:var(--accent);"> Bestseller</label>
+      <label style="display:flex;align-items:center;gap:0.4rem;"><input type="checkbox" name="is_available" value="1" {% if not dish or dish.is_available %}checked{% endif %} style="accent-color:var(--accent);"> Available now</label>
+    </div>
+    <button type="submit" class="btn btn-primary">{{ 'Save Changes' if dish else 'Create Dish' }}</button>
+  </form>
+
+  {% if dish %}
+    <aside class="panel form-grid">
+      <h2 class="section-title" style="font-size:1.12rem;">Add-on groups</h2>
+      {% for g in dish.addon_groups %}
+        <div style="border-bottom:1px solid var(--line);padding-bottom:0.65rem;">
+          <strong>{{ g.name }}</strong> <span class="faint" style="font-size:0.78rem;">({{ 'Required' if g.is_required else 'Optional' }}, max {{ g.max_select }})</span>
+          <ul style="margin:0.35rem 0 0;padding-left:1.1rem;font-size:0.86rem;">
+            {% for a in g.addons %}
+              <li>{{ a.name }} — {{ a.price_paise | inr }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        <p class="muted" style="margin:0;">No add-ons yet.</p>
+      {% endfor %}
+
+      <form method="post" class="form-grid" style="border-top:1px solid var(--line);padding-top:0.85rem;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+        <input type="hidden" name="action" value="add_addon">
+        <strong style="font-size:0.9rem;">Add an option</strong>
+        <div class="field"><label for="group_name">Group name</label><input id="group_name" name="group_name" required placeholder="e.g. Spice level or Add extras"></div>
+        <div class="form-grid form-grid-2">
+          <div class="field"><label for="addon_name">Option name</label><input id="addon_name" name="addon_name" required placeholder="e.g. Extra cheese"></div>
+          <div class="field"><label for="addon_price_rupees">Price (₹)</label><input id="addon_price_rupees" name="addon_price_rupees" value="0" placeholder="0"></div>
+        </div>
+        <div style="display:flex;gap:1rem;">
+          <label style="display:flex;align-items:center;gap:0.35rem;font-size:0.84rem;"><input type="checkbox" name="is_required" value="1"> Required</label>
+          <label style="display:flex;align-items:center;gap:0.35rem;font-size:0.84rem;"><input type="checkbox" name="addon_is_veg" value="1" checked> Veg</label>
+        </div>
+        <button type="submit" class="btn btn-dark btn-sm">Add Option</button>
+      </form>
+    </aside>
+  {% endif %}
+</div>
+{% endblock %}

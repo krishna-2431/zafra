@@ -1,0 +1,60 @@
+{% extends "layouts/base.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}Order History — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:1.5rem;">
+  <div class="band-head">
+    <div>
+      <p class="eyebrow">Your Orders</p>
+      <h1 class="page-title">Order History</h1>
+    </div>
+    <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-primary btn-sm">Order again</a>
+  </div>
+
+  {% if orders %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:1rem;">
+      {% for o in orders %}
+        <article class="panel" style="display:flex;flex-direction:column;gap:0.65rem;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;border-bottom:1px solid var(--line);padding-bottom:0.65rem;">
+            <div>
+              <strong class="tabular" style="font-family:var(--font-display);font-size:1.1rem;">{{ o.order_number }}</strong>
+              <p class="muted" style="margin:0.1rem 0 0;font-size:0.86rem;">{{ o.restaurant_name }} · {{ o.created_at | dt }}</p>
+            </div>
+            <span class="status-pill status-{{ o.status }}">{{ o.status | status_label }}</span>
+          </div>
+          <div style="font-size:0.87rem;color:var(--ink-soft);">
+            {% for i in o["items"] %}
+              <span>{{ i.quantity }}× {{ i.dish_name }}{% if not loop.last %}, {% endif %}</span>
+            {% endfor %}
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.65rem;margin-top:auto;padding-top:0.5rem;border-top:1px solid var(--line);">
+            <strong class="tabular" style="font-size:1.05rem;">{{ o.total_display }}</strong>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+              <a href="{{ url_for('orders.order_tracking', order_id=o.id) }}" class="btn btn-secondary btn-sm">Track</a>
+              <a href="{{ url_for('orders.order_detail', order_id=o.id) }}" class="btn btn-secondary btn-sm">Details</a>
+              <button type="button" class="btn btn-primary btn-sm" data-reorder-id="{{ o.id }}">{{ icon("repeat", 13) }} Reorder</button>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    {% if pagination.pages > 1 %}
+      <div class="pagination">
+        {% for p in range(1, pagination.pages + 1) %}
+          <a href="{{ url_for('orders.order_history', page=p) }}" class="page-chip {% if p == pagination.page %}is-active{% endif %}">{{ p }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <h2>No orders yet</h2>
+      <p>Your completed and active orders will show up here for tracking and one-tap reordering.</p>
+      <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-primary">Explore Kitchens</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cart.js') }}" defer></script>
+{% endblock %}

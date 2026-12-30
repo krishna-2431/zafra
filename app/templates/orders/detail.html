@@ -1,0 +1,100 @@
+{% extends "layouts/base.html" %}
+{% from "components/_icons.html" import icon, diet_mark %}
+{% block title %}Order {{ order.order_number }} — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:1.5rem;">
+  <div class="band-head">
+    <div>
+      <p class="eyebrow">{{ order.restaurant_name }}</p>
+      <h1 class="page-title tabular">{{ order.order_number }}</h1>
+      <p class="muted" style="margin:0.2rem 0 0;">Placed on {{ order.created_at | dt }}</p>
+    </div>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <span class="status-pill status-{{ order.status }}">{{ order.status | status_label }}</span>
+      <span class="status-pill status-{{ order.payment_status }}">Payment: {{ order.payment_status | status_label }}</span>
+    </div>
+  </div>
+
+  <div class="two-col-layout">
+    <div class="form-grid">
+      <div class="panel">
+        <h2 class="section-title" style="font-size:1.12rem;margin-bottom:0.65rem;">Items ordered</h2>
+        {% for item in order["items"] %}
+          <div class="cart-line">
+            <div>
+              <div style="display:flex;align-items:center;gap:0.45rem;">{{ diet_mark(item.is_veg) }} <strong>{{ item.quantity }}× {{ item.dish_name }}</strong></div>
+              <p class="faint tabular" style="margin:0.15rem 0 0;font-size:0.8rem;">{{ item.unit_price_display }} base each (price snapshot at order time)</p>
+              {% if item.addons %}
+                <p class="cart-addons-txt">Add-ons: {% for a in item.addons %}{{ a.addon_name }} ({{ a.price_display }}){% if not loop.last %}, {% endif %}{% endfor %}</p>
+              {% endif %}
+            </div>
+            <strong class="tabular">{{ item.line_total_display }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title" style="font-size:1.12rem;margin-bottom:0.5rem;">Delivery details</h2>
+        <p style="margin:0 0 0.25rem;"><strong>{{ order.recipient_name }}</strong> · {{ order.phone }}</p>
+        <p class="muted" style="margin:0;">{{ order.delivery_address }}</p>
+        {% if order.notes %}<p class="faint" style="margin:0.5rem 0 0;font-size:0.85rem;">Note: {{ order.notes }}</p>{% endif %}
+      </div>
+
+      {% if can_rate %}
+        <div class="panel">
+          <h2 class="section-title" style="font-size:1.12rem;margin-bottom:0.5rem;">Rate your delivered meal</h2>
+          <form id="rating-form" data-order-id="{{ order.id }}" class="form-grid">
+            <div class="field">
+              <label for="score">Star rating</label>
+              <select id="score" name="score" required>
+                <option value="5">5 — Excellent</option>
+                <option value="4">4 — Good</option>
+                <option value="3">3 — Okay</option>
+                <option value="2">2 — Needs work</option>
+                <option value="1">1 — Poor</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="comment">Review comment</label>
+              <textarea id="comment" name="comment" placeholder="Share honest feedback about the food and delivery"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Submit Rating</button>
+          </form>
+        </div>
+      {% elif rating %}
+        <div class="panel">
+          <h2 class="section-title" style="font-size:1.12rem;margin-bottom:0.4rem;">Your rating</h2>
+          <span class="rating-badge tabular">{{ icon("star", 11) }} {{ rating.score }} / 5</span>
+          <p class="muted" style="margin:0.45rem 0 0;">{{ rating.comment or 'No written comment.' }}</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="panel sticky-panel">
+      <h2 class="section-title" style="font-size:1.12rem;margin-bottom:0.65rem;">Payment summary</h2>
+      <div class="bill-row"><span>Method</span><strong>{{ order.payment_method | status_label }}</strong></div>
+      <div class="bill-row"><span>Item subtotal</span><span class="tabular">{{ order.subtotal_display }}</span></div>
+      {% if order.addons_paise > 0 %}<div class="bill-row"><span>Add-ons</span><span class="tabular">{{ order.addons_display }}</span></div>{% endif %}
+      {% if order.discount_paise > 0 %}<div class="bill-row discount-text"><span>Coupon ({{ order.coupon_code }})</span><span class="tabular">-{{ order.discount_display }}</span></div>{% endif %}
+      <div class="bill-row"><span>Delivery fee</span><span class="tabular">{{ order.delivery_fee_display }}</span></div>
+      <div class="bill-row"><span>Tax</span><span class="tabular">{{ order.tax_display }}</span></div>
+      <div class="bill-row bill-total"><span>Total</span><span class="tabular">{{ order.total_display }}</span></div>
+
+      <div style="display:flex;flex-direction:column;gap:0.55rem;margin-top:1.1rem;">
+        <a href="{{ url_for('orders.order_tracking', order_id=order.id) }}" class="btn btn-primary btn-full">Track Order</a>
+        {% if order.payment_method == 'mock_online' and order.payment_status != 'paid' and order.status != 'cancelled' %}
+          <a href="{{ url_for('payments.mock_payment_page', order_id=order.id) }}" class="btn btn-dark btn-full">Complete Mock Payment</a>
+        {% endif %}
+        <button type="button" class="btn btn-secondary btn-full" data-reorder-id="{{ order.id }}">Reorder</button>
+        {% if can_cancel %}
+          <button type="button" class="btn btn-ghost btn-full" style="color:var(--accent);" id="cancel-order-btn" data-order-id="{{ order.id }}">Cancel Order</button>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cart.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/tracking.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Users & Owners — Private Console{% endblock %}
+{% block content %}
+<div class="band-head">
+  <div>
+    <p class="eyebrow">Access Control</p>
+    <h1 class="page-title">Users & Owners</h1>
+  </div>
+</div>
+
+<div class="filter-bar">
+  {% for role in ('all','customer','owner','admin') %}
+    <a href="{{ url_for('admin.users', role=role) }}" class="btn btn-sm {{ 'btn-primary' if role_filter == role else 'btn-secondary' }}">{{ role.title() }}</a>
+  {% endfor %}
+</div>
+
+<div class="two-col-layout">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td><strong>{{ u.name }}</strong></td>
+            <td>{{ u.email }}</td>
+            <td><span class="status-pill">{{ u.role }}</span></td>
+            <td><span class="status-pill {{ 'status-delivered' if u.is_active_account else 'status-cancelled' }}">{{ 'Active' if u.is_active_account else 'Disabled' }}</span></td>
+            <td>
+              {% if u.role != 'admin' %}
+                <form method="post">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+                  <input type="hidden" name="action" value="toggle_active">
+                  <input type="hidden" name="user_id" value="{{ u.id }}">
+                  <button type="submit" class="btn btn-secondary btn-sm">{{ 'Disable' if u.is_active_account else 'Enable' }}</button>
+                </form>
+              {% else %}
+                <span class="faint">Protected</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <aside class="panel sticky-panel">
+    <h2 class="section-title" style="font-size:1.12rem;margin-bottom:0.85rem;">Provision restaurant owner</h2>
+    <form method="post" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+      <input type="hidden" name="action" value="create_owner">
+      <div class="field"><label for="name">Owner name</label><input id="name" name="name" required></div>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required></div>
+      <div class="field"><label for="password">Password (min 8 chars)</label><input id="password" name="password" type="password" required minlength="8"></div>
+      <div class="field">
+        <label for="restaurant_id">Assign restaurant</label>
+        <select id="restaurant_id" name="restaurant_id" required>
+          {% for r in restaurants %}<option value="{{ r.id }}">{{ r.name }} ({{ r.area }})</option>{% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Create Owner Account</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

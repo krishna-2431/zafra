@@ -1,0 +1,69 @@
+<div class="zafra-preloader" id="zafra-preloader" aria-hidden="true">
+  <div class="zpl-stage">
+    <div class="zpl-logo-wrap">
+      <svg class="zpl-ring" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <circle class="zpl-ring-track" cx="50" cy="50" r="45" stroke-width="3"/>
+        <circle class="zpl-ring-arc" cx="50" cy="50" r="45" stroke-width="3.5" stroke-linecap="round"/>
+      </svg>
+      <div class="zpl-badge">
+        <svg class="zpl-z" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path class="zpl-z-path" d="M10 11H30L10 29H30" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="zpl-wordmark">{{ brand_name }}</div>
+    <div class="zpl-tagline">{{ brand_tagline }}</div>
+    <div class="zpl-bar-track"><div class="zpl-bar-fill"></div></div>
+  </div>
+</div>
+<script>
+(function () {
+  var el = document.getElementById("zafra-preloader");
+  if (!el) return;
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var navEntries = window.performance && performance.getEntriesByType ? performance.getEntriesByType("navigation") : [];
+  var isReload = navEntries.length > 0 && navEntries[0].type === "reload";
+  var seen = false;
+  try { seen = window.sessionStorage.getItem("zafra_intro_seen") === "1"; } catch (_e) {}
+
+  if (reduced || (seen && !isReload)) {
+    el.style.display = "none";
+    el.remove();
+    return;
+  }
+
+  try { window.sessionStorage.setItem("zafra_intro_seen", "1"); } catch (_e) {}
+  document.documentElement.classList.add("is-preloading");
+
+  var dismissed = false;
+  function dismiss() {
+    if (dismissed) return;
+    dismissed = true;
+    document.documentElement.classList.remove("is-preloading");
+    el.classList.add("is-leaving");
+    window.setTimeout(function () {
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    }, 620);
+  }
+
+  el.addEventListener("click", dismiss, { once: true });
+
+  var minDone = false;
+  var loadDone = document.readyState === "complete";
+
+  window.setTimeout(function () {
+    minDone = true;
+    if (loadDone) dismiss();
+  }, 1150);
+
+  if (!loadDone) {
+    window.addEventListener("load", function () {
+      loadDone = true;
+      if (minDone) dismiss();
+    }, { once: true });
+  }
+
+  // Hard failsafe so the site can never be blocked even if an external asset stalls.
+  window.setTimeout(dismiss, 2400);
+})();
+</script>

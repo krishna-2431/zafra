@@ -1,0 +1,108 @@
+{% extends "layouts/minimal.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}{{ brand_name }} — {{ brand_tagline }}{% endblock %}
+{% block content %}
+<div class="intro-shell" id="intro-shell">
+  <header class="intro-topbar">
+    <a href="{{ url_for('customer.home') }}" class="brand-link">
+      <span class="brand-badge">Z</span>
+      <span class="brand-name">{{ brand_name }}</span>
+    </a>
+    <nav class="intro-top-actions" aria-label="Intro actions">
+      <a href="{{ url_for('customer.home') }}" class="nav-link">Explore</a>
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('customer.home') }}" class="btn btn-primary btn-sm">Open App {{ icon("arrow-right", 16) }}</a>
+      {% else %}
+        <a href="{{ url_for('auth.login_page') }}" class="btn btn-secondary btn-sm">Sign in</a>
+        <a href="{{ url_for('auth.register_page') }}" class="btn btn-primary btn-sm">Sign up</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <section class="intro-hero">
+    <div class="intro-copy" id="intro-copy">
+      <p class="eyebrow">{{ default_city }} · {{ total_restaurants }} Kitchens · {{ total_dishes }} Dishes</p>
+      <h1 class="intro-title">Fresh local kitchens, delivered live to your door.</h1>
+      <p class="intro-lead">
+        Customize add-ons on every dish, see clear tax-exclusive rupee totals verified on the server, and follow your order from tandoor to doorstep in real time.
+      </p>
+
+      <div class="intro-cta-row">
+        <a href="{{ url_for('customer.home') }}" class="btn btn-primary btn-lg">Start Ordering {{ icon("arrow-right", 18) }}</a>
+        <a href="{{ url_for('customer.onboarding', step=1) }}" class="btn btn-secondary btn-lg">{{ icon("compass", 18) }} Quick Tour</a>
+      </div>
+
+      <div class="intro-auth-inline">
+        {% if current_user.is_authenticated %}
+          <span class="muted">Signed in as <strong>{{ current_user.name }}</strong> · <a href="{{ url_for('orders.order_history') }}" class="intro-text-link">View Orders</a></span>
+        {% else %}
+          <span class="muted">Already ordered before? <a href="{{ url_for('auth.login_page') }}" class="intro-text-link">Sign in</a></span>
+          <span class="faint">·</span>
+          <a href="{{ url_for('auth.register_page') }}" class="intro-text-link">Create free account</a>
+        {% endif %}
+      </div>
+
+      <div class="intro-features">
+        <div class="intro-feat-item">
+          <span class="intro-feat-icon">{{ icon("store", 19) }}</span>
+          <div>
+            <strong>{{ total_restaurants }} Local Kitchens</strong>
+            <span>12 cuisines & pure-veg picks</span>
+          </div>
+        </div>
+        <div class="intro-feat-item">
+          <span class="intro-feat-icon">{{ icon("map-pin", 19) }}</span>
+          <div>
+            <strong>Live Order Tracking</strong>
+            <span>Real-time WebSocket updates</span>
+          </div>
+        </div>
+        <div class="intro-feat-item">
+          <span class="intro-feat-icon">{{ icon("tag", 19) }}</span>
+          <div>
+            <strong>Verified Pricing</strong>
+            <span>Coupons, COD & mock online pay</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="intro-mosaic" id="intro-mosaic" aria-hidden="true">
+      <div class="intro-photo intro-photo-main">
+        <img src="/static/images/dishes/hyderabadi-chicken-biryani.jpg" alt="Hyderabadi chicken biryani" onerror="this.src='/static/images/fallback-dish.svg'">
+        <div class="intro-photo-tag">
+          <span>Bestseller</span>
+          <strong>Hyderabadi Dum Biryani</strong>
+        </div>
+      </div>
+      <div class="intro-photo-col">
+        <div class="intro-photo intro-photo-sm">
+          <img src="/static/images/dishes/paneer-tikka.jpg" alt="Charred paneer tikka" onerror="this.src='/static/images/fallback-dish.svg'">
+          <div class="intro-photo-tag">
+            <strong>Tandoor Paneer Tikka</strong>
+          </div>
+        </div>
+        <div class="intro-photo intro-photo-sm">
+          <img src="/static/images/dishes/masala-dosa.jpg" alt="Crisp masala dosa" onerror="this.src='/static/images/fallback-dish.svg'">
+          <div class="intro-photo-tag">
+            <strong>Crisp Masala Dosa</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="intro-footer">
+    <span>{{ brand_name }} · {{ brand_tagline }}</span>
+    <div style="display:flex;gap:1.15rem;flex-wrap:wrap;">
+      <a href="{{ url_for('restaurants.list_restaurants') }}">Browse Kitchens</a>
+      <a href="{{ url_for('customer.offers_page') }}">Offers</a>
+      <a href="{{ url_for('rider.rider_login') }}">Rider Portal</a>
+      <a href="{{ url_for('customer.help_page') }}">Help</a>
+    </div>
+  </footer>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/onboarding.js') }}" defer></script>
+{% endblock %}

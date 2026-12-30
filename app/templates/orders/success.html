@@ -1,0 +1,23 @@
+{% extends "layouts/base.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}Order Placed — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:2.5rem;max-width:580px;">
+  <div class="panel" style="text-align:center;padding:2.25rem 1.75rem;" id="success-card">
+    <div style="width:62px;height:62px;border-radius:50%;background:var(--veg-soft);color:var(--veg);border:2px solid var(--veg);display:inline-flex;align-items:center;justify-content:center;margin-bottom:1rem;" id="success-seal">
+      {{ icon("check", 30) }}
+    </div>
+    <p class="eyebrow">Order Confirmed</p>
+    <h1 class="page-title" style="margin-bottom:0.4rem;">Thank you for ordering!</h1>
+    <p class="muted" style="margin:0 0 1.25rem;">Order <strong class="tabular">{{ order.order_number }}</strong> from <strong>{{ order.restaurant_name }}</strong> · <strong class="tabular">{{ order.total_display }}</strong> ({{ order.payment_method | status_label }}).</p>
+    <div style="display:flex;flex-wrap:wrap;gap:0.65rem;justify-content:center;">
+      <a href="{{ url_for('orders.order_tracking', order_id=order.id) }}" class="btn btn-primary">Track Order {{ icon("arrow-right", 16) }}</a>
+      <a href="{{ url_for('orders.order_detail', order_id=order.id) }}" class="btn btn-secondary">View Details</a>
+      <a href="{{ url_for('customer.home') }}" class="btn btn-ghost">Back to Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/tracking.js') }}" defer></script>
+{% endblock %}

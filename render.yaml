@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: zafra
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --worker-class gthread --workers 1 --threads 50 --bind 0.0.0.0:$PORT "run:app"
+    healthCheckPath: /home
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_PATH
+        sync: false
+      - key: OLA_MAPS_API_KEY
+        sync: false

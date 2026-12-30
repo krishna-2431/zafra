@@ -1,0 +1,85 @@
+{% extends "layouts/base.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}Saved Addresses — {{ brand_name }}{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:1.5rem;">
+  <p class="eyebrow">Account</p>
+  <h1 class="page-title" style="margin-bottom:1.25rem;">Saved Addresses</h1>
+  <div class="two-col-layout">
+    <div class="form-grid">
+      {% for a in addresses %}
+        <article class="panel" style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+          <div>
+            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.25rem;">
+              <strong>{{ a.label }}</strong>
+              {% if a.is_default %}<span class="status-pill status-delivered">Default</span>{% endif %}
+            </div>
+            <p style="margin:0;font-weight:600;">{{ a.recipient_name }} · {{ a.phone }}</p>
+            <p class="muted" style="margin:0.2rem 0 0;font-size:0.88rem;">{{ a.formatted() }}</p>
+          </div>
+          <div style="display:flex;gap:0.45rem;align-items:flex-start;">
+            {% if not a.is_default %}
+              <form method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+                <input type="hidden" name="action" value="default">
+                <input type="hidden" name="address_id" value="{{ a.id }}">
+                <button type="submit" class="btn btn-secondary btn-sm">Set default</button>
+              </form>
+            {% endif %}
+            <form method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="address_id" value="{{ a.id }}">
+              <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--accent);">Delete</button>
+            </form>
+          </div>
+        </article>
+      {% else %}
+        <div class="empty-state">
+          <h3>No addresses saved</h3>
+          <p>Add your home or office address to check out faster.</p>
+        </div>
+      {% endfor %}
+    </div>
+
+    <aside class="panel sticky-panel">
+      <h2 class="section-title" style="font-size:1.15rem;margin-bottom:0.85rem;">Add new address</h2>
+      <form method="post" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+        <input type="hidden" name="action" value="create">
+        <div class="form-grid form-grid-2">
+          <div class="field"><label for="label">Label</label><select id="label" name="label"><option>Home</option><option>Work</option><option>Other</option></select></div>
+          <div class="field"><label for="recipient_name">Recipient name</label><input id="recipient_name" name="recipient_name" required value="{{ current_user.name }}">{% if errors.recipient_name %}<p class="field-error">{{ errors.recipient_name }}</p>{% endif %}</div>
+        </div>
+        <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" required value="{{ current_user.phone or '' }}" placeholder="10-digit number">{% if errors.phone %}<p class="field-error">{{ errors.phone }}</p>{% endif %}</div>
+        <div class="field"><label for="line1">Flat / House / Street</label><input id="line1" name="line1" required>{% if errors.line1 %}<p class="field-error">{{ errors.line1 }}</p>{% endif %}</div>
+        <div class="field"><label for="line2">Area / Locality</label><input id="line2" name="line2"></div>
+        <div class="form-grid form-grid-2">
+          <div class="field"><label for="landmark">Landmark</label><input id="landmark" name="landmark"></div>
+          <div class="field"><label for="pincode">Pincode</label><input id="pincode" name="pincode" required placeholder="560038">{% if errors.pincode %}<p class="field-error">{{ errors.pincode }}</p>{% endif %}</div>
+        </div>
+        <div class="field"><label for="city">City</label><input id="city" name="city" value="{{ default_city }}"></div>
+        <input type="hidden" id="addr-lat" name="latitude" value="">
+        <input type="hidden" id="addr-lng" name="longitude" value="">
+        <div class="field">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+            <label style="margin:0;">Pin delivery location</label>
+            <button type="button" class="btn btn-secondary btn-sm" id="use-gps-btn">Use my GPS</button>
+          </div>
+          <div id="address-picker-map" class="zafra-map zafra-map-sm"></div>
+          <span class="faint tabular" id="addr-pin-label" style="font-size:0.78rem;">Click the map or use GPS to attach exact coordinates.</span>
+        </div>
+        <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.86rem;"><input type="checkbox" name="is_default" value="1" style="accent-color:var(--accent);"> Set as default address</label>
+        <button type="submit" class="btn btn-primary btn-full">Save Address</button>
+      </form>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+<script src="{{ url_for('static', filename='js/address-map.js') }}" defer></script>
+{% endblock %}

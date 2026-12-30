@@ -1,0 +1,56 @@
+{% extends "layouts/base.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}Profile — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:1.5rem;">
+  <div class="band-head">
+    <div>
+      <p class="eyebrow">Account</p>
+      <h1 class="page-title">{{ current_user.name }}</h1>
+      <p class="muted" style="margin:0.15rem 0 0;">{{ current_user.email }}</p>
+    </div>
+    <form action="{{ url_for('auth.logout_action') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+      <button type="submit" class="btn btn-secondary btn-sm">{{ icon("log-out", 15) }} Sign out</button>
+    </form>
+  </div>
+
+  <div class="two-col-layout">
+    <form method="post" class="panel form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+      <h2 class="section-title" style="font-size:1.15rem;">Edit profile</h2>
+      <div class="field"><label for="name">Full name</label><input id="name" name="name" required value="{{ current_user.name }}">{% if errors.name %}<p class="field-error">{{ errors.name }}</p>{% endif %}</div>
+      <div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" value="{{ current_user.phone or '' }}">{% if errors.phone %}<p class="field-error">{{ errors.phone }}</p>{% endif %}</div>
+      <div class="field">
+        <label for="diet_preference">Dietary preference</label>
+        <select id="diet_preference" name="diet_preference">
+          <option value="all" {% if profile.diet_preference == 'all' %}selected{% endif %}>No preference</option>
+          <option value="veg" {% if profile.diet_preference == 'veg' %}selected{% endif %}>Vegetarian</option>
+          <option value="nonveg" {% if profile.diet_preference == 'nonveg' %}selected{% endif %}>Non-vegetarian</option>
+        </select>
+      </div>
+      <div class="field"><label for="bio">Delivery note / bio</label><textarea id="bio" name="bio">{{ profile.bio }}</textarea></div>
+      <button type="submit" class="btn btn-primary">Save changes</button>
+    </form>
+
+    <aside class="form-grid">
+      <a href="{{ url_for('orders.order_history') }}" class="panel" style="text-decoration:none;display:flex;justify-content:space-between;align-items:center;">
+        <div><strong>Order History</strong><p class="muted" style="margin:0;font-size:0.84rem;">Track & reorder meals</p></div>
+        <strong class="tabular" style="font-size:1.3rem;">{{ order_count }}</strong>
+      </a>
+      <a href="{{ url_for('customer.favourites_page') }}" class="panel" style="text-decoration:none;display:flex;justify-content:space-between;align-items:center;">
+        <div><strong>Favourite Kitchens</strong><p class="muted" style="margin:0;font-size:0.84rem;">Saved restaurants</p></div>
+        <strong class="tabular" style="font-size:1.3rem;">{{ fav_count }}</strong>
+      </a>
+      <a href="{{ url_for('customer.addresses_page') }}" class="panel" style="text-decoration:none;display:flex;justify-content:space-between;align-items:center;">
+        <div><strong>Saved Addresses</strong><p class="muted" style="margin:0;font-size:0.84rem;">Manage delivery spots</p></div>
+        <strong class="tabular" style="font-size:1.3rem;">{{ addr_count }}</strong>
+      </a>
+      <a href="{{ url_for('customer.help_page') }}" class="panel" style="text-decoration:none;display:flex;justify-content:space-between;align-items:center;">
+        <div><strong>Help & Support</strong><p class="muted" style="margin:0;font-size:0.84rem;">Raise or track tickets</p></div>
+        {{ icon("arrow-right", 18) }}
+      </a>
+    </aside>
+  </div>
+</div>
+{% endblock %}

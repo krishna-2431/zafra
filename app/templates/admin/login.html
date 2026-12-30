@@ -1,0 +1,34 @@
+{% from "components/_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Sign in</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <div class="minimal-page" style="background:var(--ink);color:#fff;">
+    <div class="panel" style="max-width:400px;width:100%;color:var(--ink);">
+      <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.85rem;">
+        <span class="brand-badge">{{ icon("shield", 16) }}</span>
+        <h1 class="page-title" style="font-size:1.35rem;">Private Sign In</h1>
+      </div>
+      {% if error %}<div class="alert alert-error" role="alert" style="margin-bottom:0.85rem;">{{ error }}</div>{% endif %}
+      <form method="post" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+        <div class="field">
+          <label for="email">Admin email</label>
+          <input id="email" name="email" type="email" required value="{{ email_val }}" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-dark btn-full">Authenticate</button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

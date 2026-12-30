@@ -1,0 +1,99 @@
+{% extends "layouts/owner_base.html" %}
+{% from "components/_icons.html" import diet_mark %}
+{% block title %}Order {{ order.order_number }} — Partner Console{% endblock %}
+{% block head_extra %}
+{% if geo.ola_maps_api_key %}
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
+{% endif %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+{% block content %}
+<div class="band-head">
+  <div>
+    <p class="eyebrow">{{ restaurant.name }}</p>
+    <h1 class="page-title tabular">{{ order.order_number }}</h1>
+    <p class="muted" style="margin:0.15rem 0 0;">Placed {{ order.created_at | dt }} · {{ order.recipient_name }} · {{ order.phone }}</p>
+  </div>
+  <span class="status-pill status-{{ order.status }}" id="owner-order-status">{{ order.status | status_label }}</span>
+</div>
+
+<div class="two-col-layout">
+  <div class="form-grid">
+    <div class="panel">
+      <h2 class="section-title" style="font-size:1.12rem;margin-bottom:0.65rem;">Order items</h2>
+      {% for item in order["items"] %}
+        <div class="cart-line">
+          <div>
+            <div style="display:flex;align-items:center;gap:0.4rem;">{{ diet_mark(item.is_veg) }} <strong>{{ item.quantity }}× {{ item.dish_name }}</strong></div>
+            {% if item.addons %}<p class="cart-addons-txt">{% for a in item.addons %}{{ a.addon_name }} ({{ a.price_display }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+          </div>
+          <strong class="tabular">{{ item.line_total_display }}</strong>
+        </div>
+      {% endfor %}
+      <div class="bill-row bill-total"><span>Total</span><span class="tabular">{{ order.total_display }}</span></div>
+      <p class="muted" style="margin:0.75rem 0 0;font-size:0.86rem;"><strong>Delivery address:</strong> {{ order.delivery_address }}</p>
+      {% if order.notes %}<p class="faint" style="margin:0.35rem 0 0;font-size:0.84rem;"><strong>Notes:</strong> {{ order.notes }}</p>{% endif %}
+    </div>
+
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.65rem;">
+        <h2 class="section-title" style="font-size:1.1rem;">Live rider dispatch</h2>
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-dark btn-sm" id="share-gps-btn" data-order-id="{{ order.id }}">Share Live GPS</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="owner-sim-btn" data-order-id="{{ order.id }}">Simulate Route</button>
+        </div>
+      </div>
+      <div id="owner-order-map" class="zafra-map zafra-map-sm"></div>
+      <p class="faint" id="gps-status-msg" style="margin:0.5rem 0 0;font-size:0.8rem;">Use Share Live GPS on a phone to push real coordinates to the customer over WebSocket, or Simulate Route for testing.</p>
+      <div style="margin-top:0.75rem;padding:0.65rem 0.85rem;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+        <div>
+          <span class="faint" style="font-size:0.74rem;font-weight:700;text-transform:uppercase;">Rider PIN (share with rider)</span>
+          <div class="tabular" style="font-size:1.1rem;font-weight:800;color:var(--accent);letter-spacing:0.08em;">{{ order.rider_pin or '—' }}</div>
+        </div>
+        <a href="{{ url_for('rider.rider_login') }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Open /rider Portal</a>
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel form-grid">
+    <h2 class="section-title" style="font-size:1.12rem;">Update order status</h2>
+    {% if allowed_next %}
+      <div class="field">
+        <label for="status-note">Kitchen note (optional)</label>
+        <input id="status-note" placeholder="e.g. Handed over hot, packed with chutneys">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.5rem;">
+        {% for nxt in allowed_next %}
+          <button
+            type="button"
+            class="btn {{ 'btn-secondary' if nxt == 'cancelled' else 'btn-primary' }} btn-full"
+            style="{% if nxt == 'cancelled' %}color:var(--accent);border-color:var(--accent);{% endif %}"
+            data-owner-status-order="{{ order.id }}"
+            data-owner-next-status="{{ nxt }}"
+          >Mark as {{ nxt | status_label }}</button>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted" style="margin:0;">This order is in a terminal state ({{ order.status | status_label }}).</p>
+    {% endif %}
+
+    <div style="border-top:1px solid var(--line);padding-top:0.85rem;">
+      <strong style="font-size:0.86rem;">History</strong>
+      <ul style="list-style:none;margin:0.45rem 0 0;padding:0;display:flex;flex-direction:column;gap:0.35rem;font-size:0.82rem;">
+        {% for h in order.status_history %}
+          <li><strong>{{ h.to_status | status_label }}</strong> — {{ h.note }} <span class="faint">({{ h.created_at | dt }})</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </aside>
+</div>
+<script id="owner-geo-data" type="application/json">{{ geo | tojson }}</script>
+{% endblock %}
+{% block scripts %}
+{% if geo.ola_maps_api_key %}
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="" defer></script>
+{% endif %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+<script src="{{ url_for('static', filename='js/zafra-map.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/owner.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% from "components/_icons.html" import icon %}
+{% macro restaurant_card(r) -%}
+<article class="rest-card gs-reveal" data-restaurant-card="{{ r.id }}">
+  <a href="{{ url_for('restaurants.restaurant_detail', restaurant_id=r.id) }}" class="rest-card-media">
+    <img src="{{ r.cover_image }}" alt="{{ r.name }}" loading="lazy" onerror="this.src='/static/images/fallback-dish.svg'">
+    {% if r.is_pure_veg %}<span class="rest-veg-tag">Pure Veg</span>{% endif %}
+    <span class="rest-time-tag tabular">{{ r.delivery_time_mins }} mins</span>
+  </a>
+  {% if current_user.is_authenticated %}
+    <button
+      type="button"
+      class="fav-toggle-btn {% if r.is_favourited %}is-active{% endif %}"
+      data-fav-toggle="{{ r.id }}"
+      aria-label="{{ 'Remove from favourites' if r.is_favourited else 'Save to favourites' }}"
+    >
+      {{ icon("heart", 19) }}
+    </button>
+  {% endif %}
+  <div class="rest-card-body">
+    <div class="rest-card-head">
+      <a href="{{ url_for('restaurants.restaurant_detail', restaurant_id=r.id) }}" class="rest-card-name">{{ r.name }}</a>
+      {% if r.avg_rating is not none %}
+        <span class="rating-badge tabular">{{ icon("star", 13) }} {{ r.avg_rating }}</span>
+      {% else %}
+        <span class="rating-badge rating-badge-new">New</span>
+      {% endif %}
+    </div>
+    <p class="rest-card-cuisine">{{ r.cuisine }}</p>
+    <div class="rest-card-foot">
+      <span>{{ r.area }}</span>
+      <span class="tabular">{{ r.avg_for_two_display }} for two</span>
+    </div>
+  </div>
+</article>
+{%- endmacro %}

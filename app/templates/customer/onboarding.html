@@ -1,0 +1,30 @@
+{% extends "layouts/minimal.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}{{ slide.title }} — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="onboarding-card" id="onboarding-card" data-next-url="{{ slide.next_url }}" data-prev-url="{{ '/onboarding/' ~ (slide.step - 1) if slide.step > 1 else '' }}">
+  <div class="onboarding-media">
+    <img src="{{ slide.image }}" alt="{{ slide.title }}" onerror="this.src='/static/images/fallback-dish.svg'">
+  </div>
+  <div class="onboarding-body">
+    <div class="step-dots" aria-label="Step {{ slide.step }} of {{ total_steps }}">
+      {% for i in range(1, total_steps + 1) %}
+        <span class="step-dot {% if i == slide.step %}is-active{% endif %}"></span>
+      {% endfor %}
+    </div>
+    <p class="eyebrow">Step {{ slide.step }} of {{ total_steps }}</p>
+    <h1 class="page-title">{{ slide.title }}</h1>
+    <p class="muted" style="margin:0;">{{ slide.body }}</p>
+    <div style="display:flex;flex-wrap:wrap;gap:0.65rem;margin-top:0.75rem;">
+      <a href="{{ slide.next_url }}" class="btn btn-primary">{{ slide.cta }} {{ icon("arrow-right", 16) }}</a>
+      {% if slide.step > 1 %}
+        <a href="{{ url_for('customer.onboarding', step=slide.step - 1) }}" class="btn btn-secondary">{{ icon("arrow-left", 16) }} Back</a>
+      {% endif %}
+      <a href="{{ url_for('customer.home') }}" class="btn btn-ghost">Skip</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/onboarding.js') }}" defer></script>
+{% endblock %}

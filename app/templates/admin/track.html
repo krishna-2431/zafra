@@ -1,0 +1,143 @@
+{% extends "layouts/admin_base.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}Live Order Track — Private Console{% endblock %}
+{% block head_extra %}
+{% if geo and geo.ola_maps_api_key %}
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
+{% endif %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+{% block content %}
+<div class="band-head">
+  <div>
+    <p class="eyebrow">Operations</p>
+    <h1 class="page-title">Live Order Track</h1>
+    <p class="muted" style="margin:0.15rem 0 0;">Enter any order number to inspect its real-time delivery map, rider GPS ping, and dispatch PIN.</p>
+  </div>
+</div>
+
+<div class="panel" style="margin-bottom:1.25rem;">
+  <form method="get" action="{{ url_for('admin.track') }}" style="display:flex;flex-wrap:wrap;gap:0.65rem;align-items:flex-end;">
+    <div class="field" style="flex:1 1 260px;">
+      <label for="order_number">Order Number</label>
+      <input id="order_number" name="order_number" value="{{ query_num }}" placeholder="e.g. ZF-SEED-0003" autocomplete="off">
+    </div>
+    <button type="submit" class="btn btn-primary">{{ icon("search", 18) }} Track Order</button>
+  </form>
+
+  {% if recent_orders %}
+    <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-top:0.85rem;align-items:center;">
+      <span class="faint" style="font-size:0.78rem;font-weight:700;text-transform:uppercase;">Recent:</span>
+      {% for ro in recent_orders %}
+        <a href="{{ url_for('admin.track', order_number=ro.order_number) }}" class="btn btn-sm {{ 'btn-dark' if query_num == ro.order_number else 'btn-secondary' }} tabular">{{ ro.order_number }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+{% if error %}
+  <div class="alert alert-error">{{ error }}</div>
+{% elif order %}
+  <div class="two-col-layout" id="tracking-root" data-order-id="{{ order.id }}" data-stage-index="0" data-total-stages="6">
+    <div class="panel">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.6rem;margin-bottom:0.75rem;">
+        <div>
+          <strong style="font-family:var(--font-display);font-size:1.2rem;" class="tabular">{{ order.order_number }}</strong>
+          <div class="muted" style="font-size:0.84rem;">{{ order.restaurant_name }} → {{ order.recipient_name }}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+          <span class="live-pill" id="ws-status-pill"><span class="live-dot"></span><span id="ws-status-text">Connecting...</span></span>
+          <span class="status-pill status-{{ order.status }}" id="track-status-pill">{{ order.status | status_label }}</span>
+          {% if order.status != 'cancelled' %}
+            <button type="button" class="btn btn-primary btn-sm" id="simulate-rider-btn" data-order-id="{{ order.id }}">Simulate Ride</button>
+          {% endif %}
+        </div>
+      </div>
+
+      <div id="tracking-map" class="zafra-map" aria-label="Admin live delivery map"></div>
+
+      <div class="track-metrics">
+        <div class="track-metric-box">
+          <div class="track-metric-label">Distance left</div>
+          <div class="track-metric-val tabular" id="track-distance">{{ geo.distance_km }} km</div>
+        </div>
+        <div class="track-metric-box">
+          <div class="track-metric-label">Est. arrival</div>
+          <div class="track-metric-val tabular" id="track-eta">~{{ order.estimated_minutes }} min</div>
+        </div>
+        <div class="track-metric-box">
+          <div class="track-metric-label">Last ping</div>
+          <div class="track-metric-val tabular" id="track-ping" style="font-size:0.95rem;">{{ 'Live' if geo.rider else 'Waiting' }}</div>
+        </div>
+      </div>
+      <p class="faint" id="map-engine-label" style="margin:0;font-size:0.78rem;"></p>
+    </div>
+
+    <aside class="form-grid">
+      <div class="panel">
+        <h2 class="section-title" style="font-size:1.08rem;margin-bottom:0.45rem;">Rider access (share with rider)</h2>
+        <p class="muted" style="margin:0 0 0.55rem;font-size:0.84rem;">Open <a href="{{ url_for('rider.rider_login') }}" target="_blank" rel="noopener"><code>/rider</code></a> and enter:</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
+          <div class="track-metric-box">
+            <div class="track-metric-label">Order #</div>
+            <div class="tabular" style="font-weight:700;font-size:0.95rem;">{{ order.order_number }}</div>
+          </div>
+          <div class="track-metric-box">
+            <div class="track-metric-label">Rider PIN</div>
+            <div class="tabular" style="font-weight:800;font-size:1.15rem;color:var(--accent);letter-spacing:0.08em;">{{ order.rider_pin or '—' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title" style="font-size:1.08rem;margin-bottom:0.45rem;">Customer & Address</h2>
+        <p style="margin:0;"><strong>{{ order.recipient_name }}</strong> · {{ order.phone }}</p>
+        <p class="muted" style="margin:0.25rem 0 0;font-size:0.86rem;">{{ order.delivery_address }}</p>
+        <p class="faint" style="margin:0.35rem 0 0;font-size:0.82rem;">Total: <strong>{{ order.total_display }}</strong> · {{ order.payment_method | status_label }} ({{ order.payment_status | status_label }})</p>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title" style="font-size:1.08rem;margin-bottom:0.55rem;">Admin status override</h2>
+        {% if allowed_next %}
+          <div style="display:flex;flex-direction:column;gap:0.5rem;">
+            {% for nxt in allowed_next %}
+              <form method="post" action="{{ url_for('admin.track_update_status', order_id=order.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+                <input type="hidden" name="status" value="{{ nxt }}">
+                <button type="submit" class="btn {{ 'btn-secondary' if nxt == 'cancelled' else 'btn-dark' }} btn-full btn-sm">Mark as {{ nxt | status_label }}</button>
+              </form>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="muted" style="margin:0;font-size:0.85rem;">Terminal status ({{ order.status | status_label }}).</p>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title" style="font-size:1rem;margin-bottom:0.4rem;">Status history</h2>
+        <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0.35rem;" id="status-history-list">
+          {% for h in order.status_history %}
+            <li style="font-size:0.82rem;display:flex;justify-content:space-between;gap:0.75rem;">
+              <span><strong>{{ h.to_status | status_label }}</strong> — {{ h.note }}</span>
+              <span class="faint tabular" style="white-space:nowrap;">{{ h.created_at | dt }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <script id="tracking-geo-data" type="application/json">{{ geo | tojson }}</script>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if order %}
+{% if geo and geo.ola_maps_api_key %}
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="" defer></script>
+{% endif %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous" defer></script>
+<script src="{{ url_for('static', filename='js/zafra-map.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/tracking.js') }}" defer></script>
+{% endif %}
+{% endblock %}

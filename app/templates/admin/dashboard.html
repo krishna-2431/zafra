@@ -1,0 +1,59 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Overview — Private Console{% endblock %}
+{% block content %}
+<div class="band-head">
+  <div>
+    <p class="eyebrow">Platform Overview</p>
+    <h1 class="page-title">Admin Dashboard</h1>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card"><p class="kpi-label">Total Users</p><p class="kpi-value tabular">{{ stats.total_users }}</p><p class="faint" style="margin:0.2rem 0 0;font-size:0.78rem;">{{ stats.customers }} customers · {{ stats.owners }} owners</p></div>
+  <div class="kpi-card"><p class="kpi-label">Kitchens / Dishes</p><p class="kpi-value tabular">{{ stats.restaurants }} / {{ stats.dishes }}</p></div>
+  <div class="kpi-card"><p class="kpi-label">Total Orders</p><p class="kpi-value tabular">{{ stats.orders }}</p><p class="faint" style="margin:0.2rem 0 0;font-size:0.78rem;">{{ stats.open_tickets }} open tickets</p></div>
+  <div class="kpi-card"><p class="kpi-label">Delivered Revenue</p><p class="kpi-value tabular">{{ stats.revenue_display }}</p></div>
+</div>
+
+<div class="two-col-layout">
+  <div>
+    <div class="band-head">
+      <h2 class="section-title" style="font-size:1.15rem;">Recent orders (all kitchens)</h2>
+      <a href="{{ url_for('admin.orders') }}" class="muted" style="font-size:0.84rem;font-weight:600;text-decoration:none;">View all →</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Order</th><th>Kitchen</th><th>Customer</th><th>Status</th><th>Total</th></tr></thead>
+        <tbody>
+          {% for o in recent_orders %}
+            <tr>
+              <td class="tabular"><strong>{{ o.order_number }}</strong></td>
+              <td>{{ o.restaurant_name }}</td>
+              <td>{{ o.recipient_name }}</td>
+              <td><span class="status-pill status-{{ o.status }}">{{ o.status | status_label }}</span></td>
+              <td class="tabular">{{ o.total_display }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="muted">No orders yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;">
+      <h2 class="section-title" style="font-size:1.12rem;">Recent tickets</h2>
+      <a href="{{ url_for('admin.tickets') }}" class="muted" style="font-size:0.82rem;">Manage →</a>
+    </div>
+    {% for t in recent_tickets %}
+      <div class="cart-line">
+        <div><strong>{{ t.ticket_number }}</strong><p class="muted" style="margin:0.1rem 0 0;font-size:0.82rem;">{{ t.subject }}</p></div>
+        <span class="status-pill status-{{ t.status }}">{{ t.status | status_label }}</span>
+      </div>
+    {% else %}
+      <p class="muted" style="margin:0;">No support tickets.</p>
+    {% endfor %}
+  </aside>
+</div>
+{% endblock %}

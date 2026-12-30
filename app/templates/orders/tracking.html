@@ -1,0 +1,105 @@
+{% extends "layouts/base.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}Live Tracking {{ order.order_number }} — {{ brand_name }}{% endblock %}
+{% block head_extra %}
+{% if geo.ola_maps_api_key %}
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
+{% endif %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:1.5rem;">
+  <div class="band-head">
+    <div>
+      <p class="eyebrow">Live Order Tracking</p>
+      <h1 class="page-title tabular">{{ order.order_number }}</h1>
+      <p class="muted" style="margin:0.2rem 0 0;">{{ order.restaurant_name }} → {{ order.recipient_name }}</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">
+      <span class="live-pill" id="ws-status-pill"><span class="live-dot"></span><span id="ws-status-text">Connecting...</span></span>
+      <span class="status-pill status-{{ order.status }}" id="track-status-pill">{{ order.status | status_label }}</span>
+    </div>
+  </div>
+
+  <div class="two-col-layout" id="tracking-root" data-order-id="{{ order.id }}" data-stage-index="{{ current_idx }}" data-total-stages="{{ stages|length }}">
+    <div class="panel">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.6rem;margin-bottom:0.75rem;">
+        <strong style="font-family:var(--font-display);font-size:1.1rem;">Delivery Map</strong>
+        {% if order.status != 'cancelled' %}
+          <button type="button" class="btn btn-primary btn-sm" id="simulate-rider-btn" data-order-id="{{ order.id }}">Simulate Rider Dispatch</button>
+        {% endif %}
+      </div>
+
+      <div id="tracking-map" class="zafra-map" aria-label="Live delivery tracking map"></div>
+
+      <div class="track-metrics">
+        <div class="track-metric-box">
+          <div class="track-metric-label">Distance left</div>
+          <div class="track-metric-val tabular" id="track-distance">{{ geo.distance_km }} km</div>
+        </div>
+        <div class="track-metric-box">
+          <div class="track-metric-label">Est. arrival</div>
+          <div class="track-metric-val tabular" id="track-eta">~{{ order.estimated_minutes }} min</div>
+        </div>
+        <div class="track-metric-box">
+          <div class="track-metric-label">Last ping</div>
+          <div class="track-metric-val tabular" id="track-ping" style="font-size:0.95rem;">{{ 'Live' if geo.rider else 'Waiting' }}</div>
+        </div>
+      </div>
+
+      <p class="faint" id="map-engine-label" style="margin:0 0 0.25rem;font-size:0.78rem;font-weight:600;"></p>
+      <p class="faint" style="margin:0;font-size:0.8rem;">
+        Real-time WebSocket updates (`Flask-SocketIO`). Click <strong>Simulate Rider Dispatch</strong> to preview live scooter movement, or share live phone GPS from the <strong>/rider</strong> portal or owner console.
+      </p>
+    </div>
+
+    <div class="panel">
+      {% if order.status == 'cancelled' %}
+        <div class="alert alert-error">This order was cancelled.</div>
+      {% else %}
+        <h2 class="section-title" style="font-size:1.12rem;">Order progress</h2>
+        <div class="progress-track"><div class="progress-fill" id="tracking-progress-fill"></div></div>
+        <div class="timeline" id="tracking-timeline">
+          {% for key, label, desc in stages %}
+            <div class="timeline-step {% if loop.index0 < current_idx %}is-done{% elif loop.index0 == current_idx %}is-current{% endif %}" data-stage-key="{{ key }}">
+              <span class="timeline-dot">{% if loop.index0 <= current_idx %}{{ icon("check", 12) }}{% endif %}</span>
+              <div>
+                <strong>{{ label }}</strong>
+                <p class="muted" style="margin:0.1rem 0 0;font-size:0.84rem;">{{ desc }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div style="border-top:1px solid var(--line);margin-top:0.75rem;padding-top:0.85rem;">
+        <h2 class="section-title" style="font-size:1rem;margin-bottom:0.45rem;">Status history</h2>
+        <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0.35rem;" id="status-history-list">
+          {% for h in order.status_history %}
+            <li style="font-size:0.82rem;display:flex;justify-content:space-between;gap:0.75rem;">
+              <span><strong>{{ h.to_status | status_label }}</strong> — {{ h.note }}</span>
+              <span class="faint tabular" style="white-space:nowrap;">{{ h.created_at | dt }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:0.55rem;margin-top:1.15rem;">
+        <a href="{{ url_for('orders.order_detail', order_id=order.id) }}" class="btn btn-secondary btn-sm">Order Details</a>
+        <a href="{{ url_for('orders.order_history') }}" class="btn btn-ghost btn-sm">All Orders</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="tracking-geo-data" type="application/json">{{ geo | tojson }}</script>
+{% endblock %}
+{% block scripts %}
+{% if geo.ola_maps_api_key %}
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="" defer></script>
+{% endif %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous" defer></script>
+<script src="{{ url_for('static', filename='js/zafra-map.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/tracking.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "layouts/minimal.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}Sign in — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-topbar">
+    <a href="{{ url_for('customer.home') }}" class="brand-link">
+      <span class="brand-badge">Z</span>
+      <span class="brand-name">{{ brand_name }}</span>
+    </a>
+    <a href="{{ url_for('customer.home') }}" class="btn btn-ghost btn-sm">{{ icon("arrow-left", 16) }} Back to Menu</a>
+  </div>
+
+  <div class="auth-split" id="auth-split">
+    <div class="auth-split-visual">
+      <img src="/static/images/dishes/hyderabadi-chicken-biryani.jpg" alt="Fresh dum biryani" onerror="this.src='/static/images/fallback-dish.svg'">
+      <div class="auth-scrim">
+        <p class="eyebrow" style="color:#ffd8ce;">{{ brand_name }} · {{ default_city }}</p>
+        <h2>Dinner from your favourite neighbourhood kitchen, tracked live.</h2>
+        <ul class="auth-perks">
+          <li>{{ icon("check", 16) }} Real-time WebSocket order tracking</li>
+          <li>{{ icon("check", 16) }} Saved delivery addresses & one-tap reorder</li>
+          <li>{{ icon("check", 16) }} Live coupons with server-verified ₹ totals</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="auth-split-pane">
+      <div class="auth-card" id="auth-card">
+        <div class="auth-tabs" role="tablist" aria-label="Account mode">
+          <a href="{{ url_for('auth.login_page', next=next_url) }}" class="auth-tab is-active" aria-current="page">Sign in</a>
+          <a href="{{ url_for('auth.register_page', next=next_url) }}" class="auth-tab">Sign up</a>
+        </div>
+
+        <p class="eyebrow">Welcome back</p>
+        <h1 class="auth-title">Sign in to {{ brand_name }}</h1>
+        <p class="muted" style="margin:0 0 1.25rem;font-size:0.94rem;">Enter your account details to continue ordering or managing your kitchen.</p>
+
+        {% if error %}
+          <div class="alert alert-error" role="alert" style="margin-bottom:1rem;">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('auth.login_page') }}" class="form-grid" id="login-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+          <input type="hidden" name="next" value="{{ next_url }}">
+
+          <div class="field">
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email" required value="{{ email_val }}" autocomplete="email" placeholder="you@example.com">
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="pw-wrap">
+              <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
+              <button type="button" class="pw-toggle" data-toggle-password="password" aria-label="Show password">
+                <span class="pw-eye">{{ icon("eye", 18) }}</span>
+                <span class="pw-eye-off" hidden>{{ icon("eye-off", 18) }}</span>
+              </button>
+            </div>
+          </div>
+
+          <label class="auth-check">
+            <input type="checkbox" name="remember" value="1">
+            <span>Keep me signed in on this device</span>
+          </label>
+
+          <button type="submit" class="btn btn-primary btn-full btn-lg">Sign in {{ icon("arrow-right", 18) }}</button>
+        </form>
+
+        <div class="auth-foot-links">
+          <p class="muted" style="margin:0;">
+            New to {{ brand_name }}? <a href="{{ url_for('auth.register_page', next=next_url) }}" class="intro-text-link">Create an account</a>
+          </p>
+          <p class="faint" style="margin:0.45rem 0 0;font-size:0.84rem;">
+            Delivering an order? <a href="{{ url_for('rider.rider_login') }}" class="intro-text-link">Open Rider Portal</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/onboarding.js') }}" defer></script>
+{% endblock %}

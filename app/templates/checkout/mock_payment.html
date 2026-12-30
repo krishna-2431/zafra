@@ -1,0 +1,28 @@
+{% extends "layouts/base.html" %}
+{% block title %}Simulated Payment — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:2rem;max-width:640px;">
+  <div class="panel">
+    <p class="eyebrow">Payment Simulation — No Real Charge</p>
+    <h1 class="page-title" style="margin-bottom:0.35rem;">Mock Online Payment</h1>
+    <p class="muted" style="margin:0 0 1rem;">This is a simulated payment gateway for development testing. Do not enter real card details.</p>
+
+    <div style="background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:0.9rem 1rem;margin-bottom:1.25rem;">
+      <div class="bill-row"><span>Order number</span><strong class="tabular">{{ order.order_number }}</strong></div>
+      <div class="bill-row"><span>Kitchen</span><strong>{{ order.restaurant_name }}</strong></div>
+      <div class="bill-row bill-total"><span>Simulated amount</span><span class="tabular">{{ order.total_display }}</span></div>
+    </div>
+
+    <div id="payment-status-box" class="alert alert-warning" hidden></div>
+
+    <div style="display:flex;flex-direction:column;gap:0.65rem;" id="payment-actions" data-order-id="{{ order.id }}" data-payment-key="{{ payment_key }}">
+      <button type="button" class="btn btn-primary btn-full" data-sim-outcome="success">Simulate Successful Payment</button>
+      <button type="button" class="btn btn-secondary btn-full" data-sim-outcome="fail">Simulate Failed Payment</button>
+      <a href="{{ url_for('orders.order_detail', order_id=order.id) }}" class="btn btn-ghost btn-full">Pay later / View order</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/checkout.js') }}" defer></script>
+{% endblock %}

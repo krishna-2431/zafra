@@ -1,0 +1,27 @@
+{% extends "layouts/base.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}Offers & Coupons — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:1.5rem;">
+  <p class="eyebrow">Savings</p>
+  <h1 class="page-title" style="margin-bottom:0.3rem;">Active Offers & Coupons</h1>
+  <p class="muted" style="margin:0 0 1.35rem;">Use any valid code inside your cart or checkout. Server validates minimum order, restaurant scope, and expiry.</p>
+  <div class="coupon-strip" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr));">
+    {% for c in coupons %}
+      <article class="panel" style="border-style:dashed;border-color:var(--accent);display:flex;flex-direction:column;gap:0.5rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+          <span class="coupon-code-pill">{{ icon("tag", 13) }} {{ c.code }}</span>
+          <button type="button" class="btn btn-secondary btn-sm" data-copy-code="{{ c.code }}">Copy</button>
+        </div>
+        <h2 style="margin:0;font-family:var(--font-display);font-size:1.15rem;">{{ c.title }}</h2>
+        <p class="muted" style="margin:0;font-size:0.86rem;">{{ c.description }}</p>
+        <div style="font-size:0.78rem;color:var(--ink-faint);display:flex;flex-wrap:wrap;gap:0.85rem;margin-top:0.25rem;">
+          <span>Min order: {{ c.min_order_display }}</span>
+          <span>Scope: {{ c.restaurant_name }}</span>
+          {% if c.max_discount_display %}<span>Max savings: {{ c.max_discount_display }}</span>{% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

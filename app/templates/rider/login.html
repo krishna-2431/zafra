@@ -1,0 +1,48 @@
+{% extends "layouts/minimal.html" %}
+{% from "components/_icons.html" import icon %}
+{% block title %}Rider Dispatch — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="panel" style="width:min(100%, 440px);margin:3rem auto;padding:1.6rem;">
+  <div class="brand-link" style="margin-bottom:1rem;">
+    <span class="brand-badge">Z</span>
+    <div>
+      <div class="brand-name" style="font-size:1.35rem;line-height:1;">{{ brand_name }} Rider</div>
+      <div class="faint" style="font-size:0.8rem;">Live delivery location portal</div>
+    </div>
+  </div>
+
+  <h1 class="page-title" style="font-size:1.55rem;margin-bottom:0.35rem;">Start a delivery</h1>
+  <p class="muted" style="margin:0 0 1.2rem;font-size:0.9rem;">Enter the order number and the 6-digit Rider PIN given by the kitchen or admin to share your live GPS with the customer.</p>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack" style="margin:0 0 0.9rem;">
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}" role="status">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% if error %}
+    <div class="alert alert-error" role="alert" style="margin-bottom:0.9rem;">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('rider.rider_login') }}" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}">
+    <div class="field">
+      <label for="order_number">Order Number</label>
+      <input id="order_number" name="order_number" value="{{ order_number_val }}" placeholder="e.g. ZF-SEED-0003" autocomplete="off" required>
+    </div>
+    <div class="field">
+      <label for="rider_pin">6-Digit Rider PIN</label>
+      <input id="rider_pin" name="rider_pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456" autocomplete="off" required>
+    </div>
+    <button type="submit" class="btn btn-primary btn-full">{{ icon("map-pin", 18) }} Open Live Delivery Map</button>
+  </form>
+
+  <p class="faint" style="margin:1.1rem 0 0;font-size:0.78rem;">
+    Keep the delivery screen open while riding (Screen Wake Lock keeps the display awake on supported phones). For locked-screen background GPS, ask the admin to link a native Android tracker app later.
+  </p>
+</div>
+{% endblock %}

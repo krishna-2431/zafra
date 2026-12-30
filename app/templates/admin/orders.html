@@ -1,0 +1,36 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}All Orders — Private Console{% endblock %}
+{% block content %}
+<div class="band-head">
+  <div>
+    <p class="eyebrow">Operations</p>
+    <h1 class="page-title">All Platform Orders</h1>
+  </div>
+</div>
+
+<div class="filter-bar">
+  {% for st in ('all','placed','confirmed','preparing','ready_for_pickup','out_for_delivery','delivered','cancelled') %}
+    <a href="{{ url_for('admin.orders', status=st) }}" class="btn btn-sm {{ 'btn-primary' if status_filter == st else 'btn-secondary' }}">{{ st | status_label }}</a>
+  {% endfor %}
+</div>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th>Order</th><th>Kitchen</th><th>Customer</th><th>Payment</th><th>Status</th><th>Total</th></tr></thead>
+    <tbody>
+      {% for o in orders %}
+        <tr>
+          <td class="tabular"><a href="{{ url_for('admin.track', order_number=o.order_number) }}" style="color:var(--accent);font-weight:700;text-decoration:none;">{{ o.order_number }}</a><div class="faint" style="font-size:0.74rem;">{{ o.created_at | dt }}</div></td>
+          <td>{{ o.restaurant_name }}</td>
+          <td>{{ o.recipient_name }}<div class="faint" style="font-size:0.74rem;">{{ o.phone }}</div></td>
+          <td><span class="status-pill status-{{ o.payment_status }}">{{ o.payment_status | status_label }}</span></td>
+          <td><span class="status-pill status-{{ o.status }}">{{ o.status | status_label }}</span></td>
+          <td class="tabular"><strong>{{ o.total_display }}</strong></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="muted">No orders match this status.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

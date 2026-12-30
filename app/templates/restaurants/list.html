@@ -1,0 +1,108 @@
+{% extends "layouts/base.html" %}
+{% from "components/_restaurant_card.html" import restaurant_card with context %}
+{% block title %}Restaurants — {{ brand_name }}{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:1.5rem;">
+  <div class="band-head">
+    <div>
+      <p class="eyebrow">{{ default_city }}</p>
+      <h1 class="page-title">All Kitchens</h1>
+      <p class="muted" style="margin:0.2rem 0 0;">{{ pagination.total }} {{ 'restaurant' if pagination.total == 1 else 'restaurants' }} matching your filters.</p>
+    </div>
+    <div class="view-toggle" role="group" aria-label="View mode">
+      <button type="button" id="view-list-btn" class="is-active">List</button>
+      <button type="button" id="view-map-btn">Map</button>
+    </div>
+  </div>
+
+  <form method="get" action="{{ url_for('restaurants.list_restaurants') }}" class="filter-bar">
+    <input type="search" name="q" value="{{ filters.q }}" class="filter-input" placeholder="Search kitchen or dish..." style="flex:1 1 180px;">
+    <select name="cuisine" class="filter-select" aria-label="Filter by cuisine">
+      <option value="">All cuisines</option>
+      {% for c in cuisines %}
+        <option value="{{ c }}" {% if filters.cuisine == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <select name="diet" class="filter-select" aria-label="Dietary filter">
+      <option value="all" {% if filters.diet == 'all' %}selected{% endif %}>All diets</option>
+      <option value="veg" {% if filters.diet == 'veg' %}selected{% endif %}>Pure Veg</option>
+      <option value="nonveg" {% if filters.diet == 'nonveg' %}selected{% endif %}>Veg & Non-veg</option>
+    </select>
+    <select name="price" class="filter-select" aria-label="Price range">
+      <option value="">Any price</option>
+      <option value="budget" {% if filters.price == 'budget' %}selected{% endif %}>Under ₹400 for two</option>
+      <option value="mid" {% if filters.price == 'mid' %}selected{% endif %}>₹400 – ₹700 for two</option>
+      <option value="premium" {% if filters.price == 'premium' %}selected{% endif %}>Above ₹700 for two</option>
+    </select>
+    <select name="min_rating" class="filter-select" aria-label="Minimum rating">
+      <option value="">Any rating</option>
+      <option value="4" {% if filters.min_rating == '4' %}selected{% endif %}>4.0+ stars</option>
+      <option value="4.5" {% if filters.min_rating == '4.5' %}selected{% endif %}>4.5+ stars</option>
+    </select>
+    <select name="max_time" class="filter-select" aria-label="Delivery time">
+      <option value="">Any delivery time</option>
+      <option value="25" {% if filters.max_time == '25' %}selected{% endif %}>Under 25 mins</option>
+      <option value="30" {% if filters.max_time == '30' %}selected{% endif %}>Under 30 mins</option>
+    </select>
+    <select name="sort" class="filter-select" aria-label="Sort by">
+      <option value="popular" {% if filters.sort == 'popular' %}selected{% endif %}>Sort: Popular</option>
+      <option value="rating" {% if filters.sort == 'rating' %}selected{% endif %}>Sort: Highest rated</option>
+      <option value="delivery_time" {% if filters.sort == 'delivery_time' %}selected{% endif %}>Sort: Fastest delivery</option>
+      <option value="price_low" {% if filters.sort == 'price_low' %}selected{% endif %}>Sort: Price low to high</option>
+      <option value="price_high" {% if filters.sort == 'price_high' %}selected{% endif %}>Sort: Price high to low</option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+    <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-ghost btn-sm">Reset</a>
+  </form>
+
+  {% if restaurants %}
+    <div id="restaurants-map-wrap" hidden style="margin-bottom:1.25rem;">
+      <div id="restaurants-map" class="zafra-map zafra-map-lg"></div>
+    </div>
+    <div id="restaurants-list-wrap">
+    <div class="rest-grid">
+      {% for r in restaurants %}
+        {{ restaurant_card(r) }}
+      {% endfor %}
+    </div>
+    {% if pagination.pages > 1 %}
+      <div class="pagination">
+        {% if pagination.has_prev %}
+          <a href="{{ url_for('restaurants.list_restaurants', page=pagination.page - 1, q=filters.q, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip">Prev</a>
+        {% endif %}
+        {% set start_p = [1, pagination.page - 2]|max %}
+        {% set end_p = [pagination.pages, pagination.page + 2]|min %}
+        {% if start_p > 1 %}
+          <a href="{{ url_for('restaurants.list_restaurants', page=1, q=filters.q, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip">1</a>
+          {% if start_p > 2 %}<span class="faint" style="padding:0 0.25rem;">…</span>{% endif %}
+        {% endif %}
+        {% for p in range(start_p, end_p + 1) %}
+          <a href="{{ url_for('restaurants.list_restaurants', page=p, q=filters.q, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip {% if p == pagination.page %}is-active{% endif %}">{{ p }}</a>
+        {% endfor %}
+        {% if end_p < pagination.pages %}
+          {% if end_p < pagination.pages - 1 %}<span class="faint" style="padding:0 0.25rem;">…</span>{% endif %}
+          <a href="{{ url_for('restaurants.list_restaurants', page=pagination.pages, q=filters.q, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip">{{ pagination.pages }}</a>
+        {% endif %}
+        {% if pagination.has_next %}
+          <a href="{{ url_for('restaurants.list_restaurants', page=pagination.page + 1, q=filters.q, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip">Next</a>
+        {% endif %}
+      </div>
+    {% endif %}
+    </div>
+    <script id="restaurants-map-data" type="application/json">{{ restaurants | tojson }}</script>
+  {% else %}
+    <div class="empty-state">
+      <h2>No restaurants match these filters</h2>
+      <p>Try widening your price range, delivery time, or search keyword.</p>
+      <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-primary">Show all kitchens</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+<script src="{{ url_for('static', filename='js/restaurants-map.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "layouts/base.html" %}
+{% from "components/_restaurant_card.html" import restaurant_card with context %}
+{% block title %}Favourites — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="fluid-wrap" style="padding-top:1.5rem;">
+  <p class="eyebrow">Saved Kitchens</p>
+  <h1 class="page-title" style="margin-bottom:1.25rem;">Your Favourites</h1>
+  {% if restaurants %}
+    <div class="rest-grid">
+      {% for r in restaurants %}{{ restaurant_card(r) }}{% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h2>No favourite kitchens yet</h2>
+      <p>Tap the heart icon on any restaurant card to save it here.</p>
+      <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-primary">Explore Kitchens</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

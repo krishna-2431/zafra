@@ -1,0 +1,37 @@
+{% extends "layouts/owner_base.html" %}
+{% block title %}Orders — {{ restaurant.name }}{% endblock %}
+{% block content %}
+<div class="band-head">
+  <div>
+    <p class="eyebrow">Order Queue</p>
+    <h1 class="page-title">{{ restaurant.name }} Orders</h1>
+  </div>
+</div>
+
+<div class="filter-bar">
+  {% for st in ('all','placed','confirmed','preparing','ready_for_pickup','out_for_delivery','delivered','cancelled') %}
+    <a href="{{ url_for('owner.orders', status=st) }}" class="btn btn-sm {{ 'btn-primary' if status_filter == st else 'btn-secondary' }}">{{ st | status_label }}</a>
+  {% endfor %}
+</div>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Payment</th><th>Status</th><th>Total</th><th></th></tr></thead>
+    <tbody>
+      {% for o in orders %}
+        <tr>
+          <td class="tabular"><strong>{{ o.order_number }}</strong><div class="faint" style="font-size:0.74rem;">{{ o.created_at | dt }}</div></td>
+          <td>{{ o.recipient_name }}<div class="faint" style="font-size:0.75rem;">{{ o.phone }}</div></td>
+          <td class="tabular">{{ o.item_count }}</td>
+          <td><span class="status-pill status-{{ o.payment_status }}">{{ o.payment_status | status_label }}</span></td>
+          <td><span class="status-pill status-{{ o.status }}">{{ o.status | status_label }}</span></td>
+          <td class="tabular"><strong>{{ o.total_display }}</strong></td>
+          <td><a href="{{ url_for('owner.order_detail', order_id=o.id) }}" class="btn btn-secondary btn-sm">Open</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="muted">No orders in this status.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

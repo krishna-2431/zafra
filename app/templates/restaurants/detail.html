@@ -1,0 +1,130 @@
+{% extends "layouts/base.html" %}
+{% from "components/_icons.html" import icon, diet_mark %}
+{% block title %}{{ restaurant.name }} — {{ brand_name }}{% endblock %}
+{% block content %}
+<section class="rest-hero">
+  <div class="fluid-wrap rest-hero-grid">
+    <img src="{{ restaurant.cover_image }}" alt="{{ restaurant.name }}" class="rest-hero-cover" onerror="this.src='/static/images/fallback-dish.svg'">
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+        <p class="eyebrow" style="margin:0;">{{ restaurant.cuisine }} · {{ restaurant.area }}</p>
+        {% if current_user.is_authenticated %}
+          <button type="button" class="btn btn-secondary btn-sm" data-fav-toggle="{{ restaurant.id }}" style="{% if restaurant.is_favourited %}border-color:var(--accent);color:var(--accent);background:var(--accent-soft);{% endif %}">
+            {{ icon("heart", 15) }} <span>{{ 'Saved' if restaurant.is_favourited else 'Save' }}</span>
+          </button>
+        {% endif %}
+      </div>
+      <h1 class="page-title" style="margin:0.25rem 0 0.35rem;">{{ restaurant.name }}</h1>
+      <p class="muted" style="margin:0;">{{ restaurant.description }}</p>
+      <div class="rest-info-pills">
+        {% if restaurant.avg_rating is not none %}
+          <span class="rating-badge tabular">{{ icon("star", 11) }} {{ restaurant.avg_rating }} ({{ restaurant.rating_count }} {{ 'rating' if restaurant.rating_count == 1 else 'ratings' }})</span>
+        {% else %}
+          <span class="rating-badge rating-badge-new">No ratings yet</span>
+        {% endif %}
+        <span class="info-pill tabular">{{ icon("clock", 13) }} {{ restaurant.delivery_time_mins }} mins</span>
+        <span class="info-pill tabular">Delivery: {{ restaurant.delivery_fee_display }}</span>
+        <span class="info-pill tabular">Min order: {{ restaurant.min_order_display }}</span>
+        <span class="info-pill tabular">{{ restaurant.opening_time }} – {{ restaurant.closing_time }}</span>
+        {% if restaurant.is_pure_veg %}<span class="info-pill" style="color:var(--veg);border-color:#a9d6b8;background:var(--veg-soft);">Pure Veg</span>{% endif %}
+      </div>
+      {% if coupons %}
+        <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-top:0.85rem;">
+          {% for c in coupons %}
+            <span class="coupon-code-pill">{{ icon("tag", 12) }} {{ c.code }} · {{ c.discount_label }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="fluid-wrap menu-layout" id="menu-section">
+  <aside class="menu-sidebar">
+    <p class="eyebrow" style="padding-left:0.8rem;">Menu</p>
+    {% for sec in sections %}
+      <a href="#cat-{{ sec.slug }}" class="sidebar-link {% if loop.first %}is-active{% endif %}">
+        <span>{{ sec.name }}</span>
+        <span class="tabular faint">{{ sec.dish_count }}</span>
+      </a>
+    {% endfor %}
+    {% if reviews %}
+      <a href="#reviews" class="sidebar-link" style="margin-top:0.5rem;">
+        <span>Reviews</span>
+        <span class="tabular faint">{{ reviews|length }}</span>
+      </a>
+    {% endif %}
+  </aside>
+
+  <div style="min-width:0;">
+    <form method="get" action="{{ url_for('restaurants.restaurant_detail', restaurant_id=restaurant.id) }}" class="filter-bar">
+      <input type="search" name="q" value="{{ query }}" class="filter-input" placeholder="Search in {{ restaurant.name }}..." style="flex:1 1 200px;">
+      <select name="diet" class="filter-select" aria-label="Filter dishes">
+        <option value="all" {% if diet == 'all' %}selected{% endif %}>All dishes</option>
+        <option value="veg" {% if diet == 'veg' %}selected{% endif %}>Veg only</option>
+        <option value="nonveg" {% if diet == 'nonveg' %}selected{% endif %}>Non-veg only</option>
+      </select>
+      <button type="submit" class="btn btn-dark btn-sm">Filter</button>
+    </form>
+
+    {% if sections %}
+      {% for sec in sections %}
+        <section id="cat-{{ sec.slug }}" style="margin-bottom:2rem;scroll-margin-top:84px;">
+          <h2 class="section-title" style="padding-bottom:0.5rem;border-bottom:2px solid var(--ink);">{{ sec.name }} <span class="faint tabular" style="font-size:0.95rem;font-weight:500;">({{ sec.dish_count }})</span></h2>
+          <div class="dish-grid">
+            {% for dish in sec.dishes %}
+              <article class="dish-row">
+                <div class="dish-info">
+                  <div class="dish-meta">
+                    {{ diet_mark(dish.is_veg) }}
+                    {% if dish.is_bestseller %}<span class="dish-tag">{{ icon("star", 10) }} Bestseller</span>{% endif %}
+                  </div>
+                  <button type="button" class="dish-name" data-open-dish="{{ dish.id }}">{{ dish.name }}</button>
+                  <p class="dish-price tabular">{{ dish.price_display }}</p>
+                  <p class="dish-desc">{{ dish.description }}</p>
+                  <p class="dish-sub tabular">Prep ~{{ dish.prep_time_mins }} mins{% if dish.has_addons %} · Customizable{% endif %}</p>
+                </div>
+                <div class="dish-media">
+                  <button type="button" class="dish-thumb-btn" data-open-dish="{{ dish.id }}">
+                    <img src="{{ dish.image_url }}" alt="{{ dish.name }}" loading="lazy" onerror="this.src='/static/images/fallback-dish.svg'">
+                  </button>
+                  <div class="dish-add-float">
+                    <button type="button" class="btn-add-float" data-open-dish="{{ dish.id }}">ADD</button>
+                    {% if dish.has_addons %}<span class="addon-hint">Customizable</span>{% endif %}
+                  </div>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </section>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <h3>No dishes match your filter</h3>
+        <p>Clear your search to browse the full menu.</p>
+        <a href="{{ url_for('restaurants.restaurant_detail', restaurant_id=restaurant.id) }}" class="btn btn-secondary">Clear filter</a>
+      </div>
+    {% endif %}
+
+    <section id="reviews" style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--line);">
+      <h2 class="section-title" style="margin-bottom:0.85rem;">Verified customer reviews</h2>
+      {% if reviews %}
+        <div class="form-grid form-grid-2">
+          {% for rev in reviews %}
+            <article class="panel">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.35rem;">
+                <strong>{{ rev.user_name }}</strong>
+                <span class="rating-badge tabular">{{ icon("star", 10) }} {{ rev.score }}</span>
+              </div>
+              <p class="muted" style="margin:0;font-size:0.88rem;">{{ rev.comment or 'Rated delivered order.' }}</p>
+              <p class="faint" style="margin:0.4rem 0 0;font-size:0.75rem;">{{ rev.created_at | dt }}</p>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">No ratings yet. Reviews appear here only after delivered orders are rated by customers.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "layouts/base.html" %}
+{% from "components/_icons.html" import icon, diet_mark %}
+{% from "components/_restaurant_card.html" import restaurant_card with context %}
+
+{% block title %}{{ brand_name }} — Order food from local kitchens{% endblock %}
+
+{% block content %}
+<section class="home-hero-bar">
+  <div class="fluid-wrap home-hero-grid">
+    <div>
+      <p class="eyebrow">{{ default_city }} · {{ total_restaurants }} Kitchens · {{ total_dishes }}+ Dishes</p>
+      <h1 class="page-title">What are we eating today?</h1>
+      <p class="muted" style="margin:0.35rem 0 0;">Browse menus with live add-ons, clear tax-exclusive pricing, and real ratings from delivered orders.</p>
+      <form action="{{ url_for('customer.search_page') }}" method="get" class="mobile-search-inline">
+        {{ icon("search", 18) }}
+        <input name="q" type="search" class="header-search-input" placeholder="Search dishes or kitchens...">
+      </form>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:0.65rem;justify-content:flex-start;">
+      <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-primary">Explore All Kitchens {{ icon("arrow-right", 18) }}</a>
+      <a href="{{ url_for('restaurants.list_restaurants', diet='veg') }}" class="btn btn-secondary">Pure Veg Kitchens</a>
+      <a href="{{ url_for('customer.offers_page') }}" class="btn btn-secondary">{{ icon("tag", 18) }} View Offers</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-band">
+  <div class="fluid-wrap">
+    <div class="band-head">
+      <h2 class="section-title">Browse by cuisine</h2>
+      <a href="{{ url_for('restaurants.list_restaurants') }}" class="muted" style="font-size:0.86rem;font-weight:600;text-decoration:none;">See all →</a>
+    </div>
+    <div class="cuisine-strip">
+      {% for chip in cuisine_chips %}
+        <a href="{{ url_for('restaurants.list_restaurants', cuisine=chip.label) }}" class="cuisine-chip">
+          <span class="cuisine-chip-img"><img src="{{ chip.img }}" alt="{{ chip.label }}" onerror="this.src='/static/images/fallback-dish.svg'"></span>
+          <span>{{ chip.label }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if coupons %}
+<section class="section-band" style="background:var(--surface);">
+  <div class="fluid-wrap">
+    <div class="band-head">
+      <div>
+        <h2 class="section-title">Active offers</h2>
+        <p class="muted" style="margin:0.15rem 0 0;font-size:0.87rem;">Apply any code inside your cart or checkout.</p>
+      </div>
+      <a href="{{ url_for('customer.offers_page') }}" class="muted" style="font-size:0.86rem;font-weight:600;text-decoration:none;">All offers →</a>
+    </div>
+    <div class="coupon-strip">
+      {% for c in coupons %}
+        <div class="coupon-card gs-reveal">
+          <span class="coupon-code-pill">{{ icon("tag", 13) }} {{ c.code }}</span>
+          <strong style="font-size:0.95rem;">{{ c.title }}</strong>
+          <span class="muted" style="font-size:0.8rem;">{{ c.description }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section-band">
+  <div class="fluid-wrap">
+    <div class="band-head">
+      <div>
+        <h2 class="section-title">Popular dishes right now</h2>
+        <p class="muted" style="margin:0.15rem 0 0;font-size:0.87rem;">Click any dish to customize add-ons and add to cart.</p>
+      </div>
+    </div>
+    <div class="picks-rail">
+      {% for dish in quick_picks %}
+        <article class="pick-card gs-reveal">
+          <button type="button" class="pick-media" data-open-dish="{{ dish.id }}">
+            <img src="{{ dish.image_url }}" alt="{{ dish.name }}" loading="lazy" onerror="this.src='/static/images/fallback-dish.svg'">
+          </button>
+          <div class="pick-body">
+            <div style="display:flex;align-items:center;gap:0.35rem;">
+              {{ diet_mark(dish.is_veg) }}
+              <a href="{{ url_for('restaurants.restaurant_detail', restaurant_id=dish.restaurant_id) }}" class="faint" style="font-size:0.74rem;text-decoration:none;">{{ dish.restaurant_name }}</a>
+            </div>
+            <h3 class="pick-title">{{ dish.name }}</h3>
+            <div class="pick-foot">
+              <strong class="tabular">{{ dish.price_display }}</strong>
+              <button type="button" class="btn btn-secondary btn-sm" data-open-dish="{{ dish.id }}" style="border-color:var(--accent);color:var(--accent);">ADD</button>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section-band" style="border-bottom:0;">
+  <div class="fluid-wrap">
+    <div class="band-head">
+      <div>
+        <h2 class="section-title">Featured kitchens</h2>
+        <p class="muted" style="margin:0.15rem 0 0;font-size:0.87rem;">Ratings reflect verified delivered customer orders only.</p>
+      </div>
+      <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-secondary btn-sm">View all {{ total_restaurants }} kitchens</a>
+    </div>
+    <div class="rest-grid">
+      {% for r in featured_restaurants %}
+        {{ restaurant_card(r) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
