@@ -1,5 +1,5 @@
 import secrets
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 from app.extensions import db
 from app.models import (
@@ -68,15 +68,29 @@ def onboarding(step: int):
 @bp.get("/home")
 def home():
     cuisines = restaurant_service.list_cuisines()
-    featured_data = restaurant_service.query_restaurants({"sort": "popular"}, user=current_user, page=1, per_page=8)
-    top_rated = restaurant_service.query_restaurants({"sort": "rating"}, user=current_user, page=1, per_page=4)
-    quick_picks = (
+    sel_loc = session.get("selected_location") or {}
+    sel_city = (sel_loc.get("city") or "").strip()
+    city_filter = ""
+    if sel_city and Restaurant.query.filter(Restaurant.is_active.is_(True), Restaurant.city.ilike(sel_city)).first():
+        city_filter = sel_city
+
+    featured_data = restaurant_service.query_restaurants({"sort": "popular", "city": city_filter}, user=current_user, page=1, per_page=8)
+    top_rated = restaurant_service.query_restaurants({"sort": "rating", "city": city_filter}, user=current_user, page=1, per_page=4)
+    picks_query = (
         Dish.query.join(Restaurant)
         .filter(Dish.is_available.is_(True), Dish.is_bestseller.is_(True), Restaurant.is_active.is_(True))
-        .order_by(Dish.id)
-        .limit(8)
-        .all()
     )
+    if city_filter:
+        picks_query = picks_query.filter(Restaurant.city.ilike(city_filter))
+    quick_picks = picks_query.order_by(Dish.id).limit(8).all()
+    if not quick_picks:
+        quick_picks = (
+            Dish.query.join(Restaurant)
+            .filter(Dish.is_available.is_(True), Dish.is_bestseller.is_(True), Restaurant.is_active.is_(True))
+            .order_by(Dish.id)
+            .limit(8)
+            .all()
+        )
     active_coupons = Coupon.query.filter_by(is_active=True).order_by(Coupon.id).limit(4).all()
     recent_orders = []
     if current_user.is_authenticated:
@@ -96,8 +110,16 @@ def home():
         {"label": "Street Food", "img": "/static/images/dishes/pani-puri.jpg"},
         {"label": "Desserts", "img": "/static/images/dishes/chocolate-brownie.jpg"},
     ]
-    total_restaurants = Restaurant.query.filter_by(is_active=True).count()
-    total_dishes = Dish.query.filter_by(is_available=True).count()
+    if city_filter:
+        total_restaurants = Restaurant.query.filter(Restaurant.is_active.is_(True), Restaurant.city.ilike(city_filter)).count()
+        total_dishes = (
+            Dish.query.join(Restaurant)
+            .filter(Dish.is_available.is_(True), Restaurant.is_active.is_(True), Restaurant.city.ilike(city_filter))
+            .count()
+        )
+    else:
+        total_restaurants = Restaurant.query.filter_by(is_active=True).count()
+        total_dishes = Dish.query.filter_by(is_available=True).count()
     return render_template(
         "customer/home.html",
         cuisines=cuisines,

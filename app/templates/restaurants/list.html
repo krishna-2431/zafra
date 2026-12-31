@@ -2,14 +2,17 @@
 {% from "components/_restaurant_card.html" import restaurant_card with context %}
 {% block title %}Restaurants — {{ brand_name }}{% endblock %}
 {% block head_extra %}
+{% if ola_maps_api_key %}
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
+{% endif %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 {% endblock %}
 {% block content %}
 <div class="fluid-wrap" style="padding-top:1.5rem;">
   <div class="band-head">
     <div>
-      <p class="eyebrow">{{ default_city }}</p>
-      <h1 class="page-title">All Kitchens</h1>
+      <p class="eyebrow">{{ 'All Cities' if filters.city == 'all' else (filters.city or selected_location.city) }}</p>
+      <h1 class="page-title">{{ 'All Kitchens' if filters.city == 'all' else ((filters.city or selected_location.city) + ' Kitchens') }}</h1>
       <p class="muted" style="margin:0.2rem 0 0;">{{ pagination.total }} {{ 'restaurant' if pagination.total == 1 else 'restaurants' }} matching your filters.</p>
     </div>
     <div class="view-toggle" role="group" aria-label="View mode">
@@ -20,6 +23,12 @@
 
   <form method="get" action="{{ url_for('restaurants.list_restaurants') }}" class="filter-bar">
     <input type="search" name="q" value="{{ filters.q }}" class="filter-input" placeholder="Search kitchen or dish..." style="flex:1 1 180px;">
+    <select name="city" class="filter-select" aria-label="Filter by city">
+      <option value="all" {% if filters.city == 'all' %}selected{% endif %}>All cities</option>
+      {% for ct in cities %}
+        <option value="{{ ct }}" {% if filters.city and filters.city.lower() == ct.lower() %}selected{% endif %}>{{ ct }}</option>
+      {% endfor %}
+    </select>
     <select name="cuisine" class="filter-select" aria-label="Filter by cuisine">
       <option value="">All cuisines</option>
       {% for c in cuisines %}
@@ -60,7 +69,14 @@
 
   {% if restaurants %}
     <div id="restaurants-map-wrap" hidden style="margin-bottom:1.25rem;">
-      <div id="restaurants-map" class="zafra-map zafra-map-lg"></div>
+      <div
+        id="restaurants-map"
+        class="zafra-map zafra-map-lg"
+        data-ola-key="{{ ola_maps_api_key }}"
+        data-center-lat="{{ selected_location.lat }}"
+        data-center-lng="{{ selected_location.lng }}"
+        data-center-label="{{ selected_location.label }}"
+      ></div>
     </div>
     <div id="restaurants-list-wrap">
     <div class="rest-grid">
@@ -71,23 +87,23 @@
     {% if pagination.pages > 1 %}
       <div class="pagination">
         {% if pagination.has_prev %}
-          <a href="{{ url_for('restaurants.list_restaurants', page=pagination.page - 1, q=filters.q, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip">Prev</a>
+          <a href="{{ url_for('restaurants.list_restaurants', page=pagination.page - 1, q=filters.q, city=filters.city, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip">Prev</a>
         {% endif %}
         {% set start_p = [1, pagination.page - 2]|max %}
         {% set end_p = [pagination.pages, pagination.page + 2]|min %}
         {% if start_p > 1 %}
-          <a href="{{ url_for('restaurants.list_restaurants', page=1, q=filters.q, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip">1</a>
+          <a href="{{ url_for('restaurants.list_restaurants', page=1, q=filters.q, city=filters.city, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip">1</a>
           {% if start_p > 2 %}<span class="faint" style="padding:0 0.25rem;">…</span>{% endif %}
         {% endif %}
         {% for p in range(start_p, end_p + 1) %}
-          <a href="{{ url_for('restaurants.list_restaurants', page=p, q=filters.q, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip {% if p == pagination.page %}is-active{% endif %}">{{ p }}</a>
+          <a href="{{ url_for('restaurants.list_restaurants', page=p, q=filters.q, city=filters.city, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip {% if p == pagination.page %}is-active{% endif %}">{{ p }}</a>
         {% endfor %}
         {% if end_p < pagination.pages %}
           {% if end_p < pagination.pages - 1 %}<span class="faint" style="padding:0 0.25rem;">…</span>{% endif %}
-          <a href="{{ url_for('restaurants.list_restaurants', page=pagination.pages, q=filters.q, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip">{{ pagination.pages }}</a>
+          <a href="{{ url_for('restaurants.list_restaurants', page=pagination.pages, q=filters.q, city=filters.city, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip">{{ pagination.pages }}</a>
         {% endif %}
         {% if pagination.has_next %}
-          <a href="{{ url_for('restaurants.list_restaurants', page=pagination.page + 1, q=filters.q, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip">Next</a>
+          <a href="{{ url_for('restaurants.list_restaurants', page=pagination.page + 1, q=filters.q, city=filters.city, cuisine=filters.cuisine, diet=filters.diet, price=filters.price, min_rating=filters.min_rating, max_time=filters.max_time, sort=filters.sort) }}" class="page-chip">Next</a>
         {% endif %}
       </div>
     {% endif %}
@@ -103,6 +119,9 @@
 </div>
 {% endblock %}
 {% block scripts %}
+{% if ola_maps_api_key %}
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="" defer></script>
+{% endif %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
 <script src="{{ url_for('static', filename='js/restaurants-map.js') }}" defer></script>
 {% endblock %}

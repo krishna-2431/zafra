@@ -1,4 +1,4 @@
-from flask import Blueprint, abort, render_template, request
+from flask import Blueprint, abort, current_app, render_template, request, session
 from flask_login import current_user
 from app.models import Coupon, Favourite, Rating, Restaurant
 from app.services import restaurant_service
@@ -9,8 +9,17 @@ bp = Blueprint("restaurants", __name__, url_prefix="/restaurants")
 @bp.get("")
 def list_restaurants():
     page = request.args.get("page", 1, type=int) or 1
+    sel_loc = session.get("selected_location") or {}
+    raw_city = request.args.get("city")
+    city_filter = raw_city if raw_city is not None else sel_loc.get("city", "")
+    available_cities = restaurant_service.list_cities()
+    # If the selected city has no restaurants yet (e.g. a brand new city via GPS), show all cities cleanly.
+    if city_filter and city_filter.lower() != "all" and not any(c.lower() == city_filter.lower() for c in available_cities):
+        city_filter = "all"
+
     params = {
         "q": request.args.get("q", ""),
+        "city": city_filter,
         "cuisine": request.args.get("cuisine", ""),
         "diet": request.args.get("diet", "all"),
         "price": request.args.get("price", ""),
@@ -24,7 +33,9 @@ def list_restaurants():
         restaurants=result["restaurants"],
         pagination=result["pagination"],
         cuisines=restaurant_service.list_cuisines(),
+        cities=available_cities,
         filters=params,
+        ola_maps_api_key=current_app.config.get("OLA_MAPS_API_KEY", ""),
     )
 
 

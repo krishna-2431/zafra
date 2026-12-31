@@ -25,6 +25,18 @@ AREA_COORDS = {
     "JP Nagar": (12.9063, 77.5857),
     "Electronic City": (12.8456, 77.6603),
     "Kalyan Nagar": (13.0221, 77.6403),
+    # Vijayawada areas
+    "Benz Circle": (16.4983, 80.6485),
+    "Labbipet": (16.5042, 80.6410),
+    "Governorpet": (16.5131, 80.6258),
+    "Patamata": (16.4956, 80.6645),
+    "Suryaraopet": (16.5135, 80.6352),
+    "Bhavanipuram": (16.5262, 80.5882),
+    "Poranki": (16.4730, 80.7033),
+    "Autonagar": (16.4988, 80.6805),
+    "Gunadala": (16.5240, 80.6615),
+    "Mogalrajapuram": (16.5082, 80.6462),
+    "MG Road (VJA)": (16.5062, 80.6480),
 }
 
 DEFAULT_BENGALURU = (12.9716, 77.5946)

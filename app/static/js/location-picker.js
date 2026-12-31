@@ -77,6 +77,18 @@
       updateLabels(loc.label);
       toast("Delivering to " + loc.label);
       closeModal();
+      const path = window.location.pathname;
+      if (path === "/home" || path === "/restaurants" || path === "/search" || path === "/addresses") {
+        // Clear any explicit ?city= query param on /restaurants so the newly selected city takes effect.
+        if (path === "/restaurants" && window.location.search.includes("city=")) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete("city");
+          url.searchParams.delete("page");
+          window.location.href = url.toString();
+        } else {
+          window.location.reload();
+        }
+      }
     } catch (err) {
       toast(err.message, true);
     }
@@ -180,17 +192,7 @@
               btn.appendChild(strong);
               btn.appendChild(span);
               btn.addEventListener("click", async () => {
-                if (p.lat != null && p.lng != null) {
-                  const parts = (p.description || "").split(",");
-                  saveLocation({
-                    label: (p.main_text || parts[0] || q).slice(0, 28),
-                    area: p.main_text || "",
-                    city: parts.length >= 2 ? parts[parts.length - 2].trim() : "",
-                    formatted_address: p.description || p.main_text,
-                    lat: p.lat,
-                    lng: p.lng,
-                  });
-                } else if (p.place_id) {
+                if (p.place_id) {
                   try {
                     const det = await api("/api/location/details?place_id=" + encodeURIComponent(p.place_id));
                     const pl = det.data.place;
@@ -199,12 +201,25 @@
                       area: pl.area,
                       city: pl.city,
                       formatted_address: pl.formatted_address,
-                      lat: pl.lat,
-                      lng: pl.lng,
+                      lat: pl.lat != null ? pl.lat : p.lat,
+                      lng: pl.lng != null ? pl.lng : p.lng,
                     });
-                  } catch (err) {
-                    toast(err.message, true);
-                  }
+                    return;
+                  } catch (_e) {}
+                }
+                if (p.lat != null && p.lng != null) {
+                  const descLower = (p.description || "").toLowerCase();
+                  let guessedCity = "";
+                  if (descLower.includes("vijayawada")) guessedCity = "Vijayawada";
+                  else if (descLower.includes("bengaluru") || descLower.includes("bangalore")) guessedCity = "Bengaluru";
+                  saveLocation({
+                    label: (p.main_text || guessedCity || q).slice(0, 28),
+                    area: p.main_text || "",
+                    city: guessedCity,
+                    formatted_address: p.description || p.main_text,
+                    lat: p.lat,
+                    lng: p.lng,
+                  });
                 }
               });
               e.list.appendChild(btn);

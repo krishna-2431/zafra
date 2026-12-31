@@ -27,8 +27,20 @@ def list_cuisines() -> list[str]:
     return sorted(cuisines)
 
 
+def list_cities() -> list[str]:
+    rows = (
+        db.session.query(Restaurant.city)
+        .filter(Restaurant.is_active.is_(True))
+        .distinct()
+        .order_by(Restaurant.city)
+        .all()
+    )
+    return [c for (c,) in rows if c]
+
+
 def query_restaurants(params: dict, user=None, page: int = 1, per_page: int = 12) -> dict:
     q = clean_text(params.get("q", ""), 100)
+    city = clean_text(params.get("city", ""), 80)
     cuisine = clean_text(params.get("cuisine", ""), 60)
     diet = clean_text(params.get("diet", "all"), 20).lower()
     price_band = clean_text(params.get("price", ""), 20).lower()
@@ -37,6 +49,9 @@ def query_restaurants(params: dict, user=None, page: int = 1, per_page: int = 12
     sort = clean_text(params.get("sort", "popular"), 30).lower()
 
     query = Restaurant.query.filter(Restaurant.is_active.is_(True))
+
+    if city and city.lower() != "all":
+        query = query.filter(Restaurant.city.ilike(city))
 
     if q:
         pattern = f"%{q}%"

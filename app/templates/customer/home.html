@@ -8,7 +8,7 @@
 <section class="home-hero-bar">
   <div class="fluid-wrap home-hero-grid">
     <div>
-      <p class="eyebrow">{{ default_city }} · {{ total_restaurants }} Kitchens · {{ total_dishes }}+ Dishes</p>
+      <p class="eyebrow">{{ selected_location.label }} · {{ total_restaurants }} Kitchens · {{ total_dishes }}+ Dishes</p>
       <h1 class="page-title">What are we eating today?</h1>
       <p class="muted" style="margin:0.35rem 0 0;">Browse menus with live add-ons, clear tax-exclusive pricing, and real ratings from delivered orders.</p>
       <form action="{{ url_for('customer.search_page') }}" method="get" class="mobile-search-inline">
