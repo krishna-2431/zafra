@@ -22,7 +22,7 @@
   </div>
 
   <form method="get" action="{{ url_for('restaurants.list_restaurants') }}" class="filter-bar">
-    <input type="search" name="q" value="{{ filters.q }}" class="filter-input" placeholder="Search kitchen or dish..." style="flex:1 1 180px;">
+    <input type="search" name="q" value="{{ filters.q }}" class="filter-input filter-span-full" placeholder="Search kitchen or dish...">
     <select name="city" class="filter-select" aria-label="Filter by city">
       <option value="all" {% if filters.city == 'all' %}selected{% endif %}>All cities</option>
       {% for ct in cities %}
@@ -52,19 +52,21 @@
       <option value="4.5" {% if filters.min_rating == '4.5' %}selected{% endif %}>4.5+ stars</option>
     </select>
     <select name="max_time" class="filter-select" aria-label="Delivery time">
-      <option value="">Any delivery time</option>
+      <option value="">Any time</option>
       <option value="25" {% if filters.max_time == '25' %}selected{% endif %}>Under 25 mins</option>
       <option value="30" {% if filters.max_time == '30' %}selected{% endif %}>Under 30 mins</option>
     </select>
-    <select name="sort" class="filter-select" aria-label="Sort by">
+    <select name="sort" class="filter-select filter-span-full" aria-label="Sort by">
       <option value="popular" {% if filters.sort == 'popular' %}selected{% endif %}>Sort: Popular</option>
       <option value="rating" {% if filters.sort == 'rating' %}selected{% endif %}>Sort: Highest rated</option>
       <option value="delivery_time" {% if filters.sort == 'delivery_time' %}selected{% endif %}>Sort: Fastest delivery</option>
       <option value="price_low" {% if filters.sort == 'price_low' %}selected{% endif %}>Sort: Price low to high</option>
       <option value="price_high" {% if filters.sort == 'price_high' %}selected{% endif %}>Sort: Price high to low</option>
     </select>
-    <button type="submit" class="btn btn-primary btn-sm">Apply</button>
-    <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-ghost btn-sm">Reset</a>
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+      <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-secondary btn-sm">Reset</a>
+    </div>
   </form>
 
   {% if restaurants %}

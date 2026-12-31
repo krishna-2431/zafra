@@ -9,7 +9,7 @@
       <span class="brand-name">{{ brand_name }}</span>
     </a>
     <nav class="intro-top-actions" aria-label="Intro actions">
-      <a href="{{ url_for('customer.home') }}" class="nav-link">Explore</a>
+      <a href="{{ url_for('customer.home') }}" class="nav-link intro-hide-mob">Explore</a>
       {% if current_user.is_authenticated %}
         <a href="{{ url_for('customer.home') }}" class="btn btn-primary btn-sm">Open App {{ icon("arrow-right", 16) }}</a>
       {% else %}

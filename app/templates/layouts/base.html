@@ -94,6 +94,17 @@
     </div>
   </header>
 
+  <div class="mobile-loc-strip">
+    <button type="button" class="mobile-loc-btn" data-open-location-modal aria-label="Choose delivery location">
+      <span style="display:inline-flex;align-items:center;gap:0.45rem;min-width:0;">
+        {{ icon("map-pin", 16) }}
+        <span class="mobile-loc-prefix">Delivering to</span>
+        <strong data-current-location-label class="mobile-loc-name">{{ selected_location.label }}</strong>
+      </span>
+      {{ icon("chevron-down", 16) }}
+    </button>
+  </div>
+
   <main>
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}

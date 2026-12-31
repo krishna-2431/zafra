@@ -16,8 +16,8 @@
         <input name="q" type="search" class="header-search-input" placeholder="Search dishes or kitchens...">
       </form>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:0.65rem;justify-content:flex-start;">
-      <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-primary">Explore All Kitchens {{ icon("arrow-right", 18) }}</a>
+    <div class="home-hero-actions">
+      <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-primary hero-cta-main">Explore All Kitchens {{ icon("arrow-right", 18) }}</a>
       <a href="{{ url_for('restaurants.list_restaurants', diet='veg') }}" class="btn btn-secondary">Pure Veg Kitchens</a>
       <a href="{{ url_for('customer.offers_page') }}" class="btn btn-secondary">{{ icon("tag", 18) }} View Offers</a>
     </div>
