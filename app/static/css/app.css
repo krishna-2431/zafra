@@ -206,9 +206,13 @@ button { cursor: pointer; }
 .header-loc {
   display: none; align-items: center; gap: 0.35rem;
   font-size: 0.92rem; font-weight: 600; color: var(--ink-soft);
-  padding-left: 0.85rem; border-left: 1px solid var(--line);
-  white-space: nowrap;
+  padding: 0.42rem 0.65rem 0.42rem 0.85rem;
+  border: 0; border-left: 1px solid var(--line); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: transparent; white-space: nowrap; max-width: 190px;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
 }
+.header-loc:hover { background: var(--accent-soft); color: var(--accent); }
+.header-loc-text { overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
 .header-loc .icon { color: var(--accent); }
 .header-search-form {
   display: none; position: relative; flex: 1 1 210px; max-width: 370px; min-width: 150px;
@@ -1194,6 +1198,49 @@ html.is-preloading body {
   85% { transform: scaleX(0.92); }
   100% { transform: scaleX(1); }
 }
+
+/* Location Picker Modal & Suggestions */
+.loc-search-wrap { position: relative; }
+.loc-search-wrap .icon {
+  position: absolute; left: 0.85rem; top: 50%; transform: translateY(-50%);
+  color: var(--ink-faint); pointer-events: none;
+}
+.loc-search-input {
+  width: 100%; min-height: 46px; padding: 0.55rem 0.95rem 0.55rem 2.65rem;
+  background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius-md);
+  font-size: 0.94rem;
+}
+.loc-search-input:focus { outline: none; border-color: var(--accent); background: var(--card); }
+.loc-suggestions, .loc-list {
+  display: flex; flex-direction: column;
+  border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--card); overflow: hidden;
+  max-height: 240px; overflow-y: auto;
+}
+.loc-sug-item {
+  width: 100%; text-align: left; padding: 0.7rem 0.9rem;
+  border: 0; border-bottom: 1px solid var(--line); background: var(--card);
+  display: flex; flex-direction: column; gap: 0.12rem;
+  transition: background-color 140ms var(--ease-out);
+}
+.loc-sug-item:last-child { border-bottom: 0; }
+.loc-sug-item:hover { background: var(--accent-soft); }
+.loc-sug-item strong { font-size: 0.92rem; color: var(--ink); }
+.loc-sug-item span { font-size: 0.8rem; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loc-sug-empty { padding: 0.85rem; font-size: 0.86rem; color: var(--ink-faint); }
+.loc-quick-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem;
+}
+@media (max-width: 480px) { .loc-quick-grid { grid-template-columns: minmax(0, 1fr); } }
+.loc-quick-btn {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.6rem 0.75rem; border-radius: var(--radius-sm);
+  border: 1px solid var(--line); background: var(--bg);
+  font-size: 0.84rem; font-weight: 600; color: var(--ink-soft); text-align: left;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+.loc-quick-btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.loc-quick-btn .icon { color: var(--accent); }
 
 /* Leaflet Maps & Live WebSocket Tracking */
 .zafra-map {

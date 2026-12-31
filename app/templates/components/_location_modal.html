@@ -1,0 +1,52 @@
+{% from "components/_icons.html" import icon %}
+<div class="modal-backdrop" id="location-modal-backdrop" hidden></div>
+<div class="modal-dialog" id="location-modal" role="dialog" aria-modal="true" aria-labelledby="location-modal-title" hidden>
+  <div class="modal-head">
+    <strong id="location-modal-title" style="font-family:var(--font-display);font-size:1.18rem;">Choose delivery location</strong>
+    <button type="button" class="icon-btn" id="location-modal-close" aria-label="Close location picker" style="width:36px;height:36px;">{{ icon("close", 18) }}</button>
+  </div>
+  <div class="modal-scroll" style="display:flex;flex-direction:column;gap:0.9rem;">
+    <div class="loc-search-wrap">
+      {{ icon("search", 18) }}
+      <label for="loc-search-input" class="sr-only">Search area, street or landmark</label>
+      <input id="loc-search-input" type="search" class="loc-search-input" placeholder="Search area, street, landmark (Vijayawada, Bengaluru...)" autocomplete="off">
+    </div>
+
+    <div class="loc-suggestions" id="loc-suggestions" hidden></div>
+
+    <button type="button" class="btn btn-secondary btn-full" id="loc-use-gps-btn" style="justify-content:flex-start;">
+      {{ icon("locate", 18) }}
+      <span>Use my current GPS location</span>
+    </button>
+    <p class="faint" id="loc-status-msg" style="margin:-0.45rem 0 0;font-size:0.8rem;" hidden></p>
+
+    <div id="loc-saved-section" hidden>
+      <p class="eyebrow" style="margin-bottom:0.45rem;">Saved addresses</p>
+      <div class="loc-list" id="loc-saved-list"></div>
+    </div>
+
+    <div>
+      <p class="eyebrow" style="margin-bottom:0.45rem;">Popular areas</p>
+      <div class="loc-quick-grid">
+        <button type="button" class="loc-quick-btn" data-quick-loc='{"label":"Benz Circle","area":"Benz Circle","city":"Vijayawada","formatted_address":"Benz Circle, MG Road, Vijayawada","lat":16.4983,"lng":80.6485}'>
+          {{ icon("map-pin", 15) }} <span>Benz Circle, Vijayawada</span>
+        </button>
+        <button type="button" class="loc-quick-btn" data-quick-loc='{"label":"MG Road, VJA","area":"MG Road","city":"Vijayawada","formatted_address":"MG Road, Labbipet, Vijayawada","lat":16.5062,"lng":80.6480}'>
+          {{ icon("map-pin", 15) }} <span>MG Road, Vijayawada</span>
+        </button>
+        <button type="button" class="loc-quick-btn" data-quick-loc='{"label":"Indiranagar","area":"Indiranagar","city":"Bengaluru","formatted_address":"Indiranagar, Bengaluru","lat":12.9784,"lng":77.6408}'>
+          {{ icon("map-pin", 15) }} <span>Indiranagar, Bengaluru</span>
+        </button>
+        <button type="button" class="loc-quick-btn" data-quick-loc='{"label":"Koramangala","area":"Koramangala","city":"Bengaluru","formatted_address":"Koramangala, Bengaluru","lat":12.9352,"lng":77.6245}'>
+          {{ icon("map-pin", 15) }} <span>Koramangala, Bengaluru</span>
+        </button>
+        <button type="button" class="loc-quick-btn" data-quick-loc='{"label":"HSR Layout","area":"HSR Layout","city":"Bengaluru","formatted_address":"HSR Layout, Bengaluru","lat":12.9121,"lng":77.6446}'>
+          {{ icon("map-pin", 15) }} <span>HSR Layout, Bengaluru</span>
+        </button>
+        <button type="button" class="loc-quick-btn" data-quick-loc='{"label":"Jayanagar","area":"Jayanagar","city":"Bengaluru","formatted_address":"Jayanagar, Bengaluru","lat":12.9308,"lng":77.5838}'>
+          {{ icon("map-pin", 15) }} <span>Jayanagar, Bengaluru</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

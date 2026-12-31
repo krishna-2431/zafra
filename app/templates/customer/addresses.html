@@ -2,6 +2,9 @@
 {% from "components/_icons.html" import icon %}
 {% block title %}Saved Addresses — {{ brand_name }}{% endblock %}
 {% block head_extra %}
+{% if ola_maps_api_key %}
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
+{% endif %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 {% endblock %}
 {% block content %}
@@ -67,10 +70,15 @@
         <div class="field">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
             <label style="margin:0;">Pin delivery location</label>
-            <button type="button" class="btn btn-secondary btn-sm" id="use-gps-btn">Use my GPS</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="use-gps-btn">{{ icon("locate", 16) }} Use my GPS</button>
           </div>
-          <div id="address-picker-map" class="zafra-map zafra-map-sm"></div>
-          <span class="faint tabular" id="addr-pin-label" style="font-size:0.78rem;">Click the map or use GPS to attach exact coordinates.</span>
+          <div class="loc-search-wrap" style="margin-top:0.25rem;">
+            {{ icon("search", 16) }}
+            <input id="addr-map-search" type="search" class="loc-search-input" placeholder="Search landmark, street, area..." autocomplete="off">
+          </div>
+          <div class="loc-suggestions" id="addr-map-suggestions" hidden></div>
+          <div id="address-picker-map" class="zafra-map zafra-map-sm" data-ola-key="{{ ola_maps_api_key }}" data-start-lat="{{ selected_location.lat }}" data-start-lng="{{ selected_location.lng }}"></div>
+          <span class="faint tabular" id="addr-pin-label" style="font-size:0.78rem;">Search, tap, drag the pin, or use GPS to auto-fill address details.</span>
         </div>
         <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.86rem;"><input type="checkbox" name="is_default" value="1" style="accent-color:var(--accent);"> Set as default address</label>
         <button type="submit" class="btn btn-primary btn-full">Save Address</button>
@@ -80,6 +88,9 @@
 </div>
 {% endblock %}
 {% block scripts %}
+{% if ola_maps_api_key %}
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="" defer></script>
+{% endif %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
 <script src="{{ url_for('static', filename='js/address-map.js') }}" defer></script>
 {% endblock %}

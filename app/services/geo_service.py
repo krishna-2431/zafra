@@ -196,3 +196,169 @@ def get_route_with_fallback(
         "distance_km": dist,
         "eta_mins": max(1, round(dist * 4.2)),
     }
+
+
+def _parse_ola_components(components: list | None, formatted_address: str = "", fallback_name: str = "") -> dict:
+    city = ""
+    area = ""
+    pincode = ""
+    line1 = fallback_name or ""
+    for comp in (components or []):
+        if not isinstance(comp, dict):
+            continue
+        types = comp.get("types") or []
+        name = (comp.get("long_name") or comp.get("short_name") or "").strip()
+        if not name:
+            continue
+        if "postal_code" in types and not pincode:
+            pincode = name
+        elif "locality" in types and not city:
+            city = name
+        elif ("sublocality" in types or "sublocality_level_1" in types or "postal_town" in types or "neighborhood" in types) and not area:
+            area = name
+        elif ("route" in types or "premise" in types or "street_address" in types) and not line1:
+            line1 = name
+    if not pincode and formatted_address:
+        import re
+        m = re.search(r"\b(\d{6})\b", formatted_address)
+        if m:
+            pincode = m.group(1)
+    if not line1 and formatted_address:
+        line1 = formatted_address.split(",")[0].strip()
+    return {
+        "line1": line1[:200],
+        "area": (area or line1)[:120],
+        "city": (city or "Bengaluru")[:80],
+        "pincode": pincode[:10],
+        "formatted_address": (formatted_address or fallback_name)[:260],
+    }
+
+
+def ola_autocomplete(query: str, api_key: str = "") -> list[dict]:
+    q = (query or "").strip()
+    if len(q) < 2:
+        return []
+    if api_key:
+        import json
+        import urllib.parse
+        import urllib.request
+
+        params = urllib.parse.urlencode({"input": q, "api_key": api_key})
+        url = f"https://api.olamaps.io/places/v1/autocomplete?{params}"
+        try:
+            with urllib.request.urlopen(url, timeout=5) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            results = []
+            for p in (data.get("predictions") or [])[:6]:
+                sf = p.get("structured_formatting") or {}
+                loc = ((p.get("geometry") or {}).get("location") or {})
+                results.append(
+                    {
+                        "source": "ola",
+                        "place_id": p.get("place_id", ""),
+                        "main_text": sf.get("main_text") or (p.get("description") or "").split(",")[0],
+                        "secondary_text": sf.get("secondary_text") or p.get("description") or "",
+                        "description": p.get("description") or "",
+                        "lat": loc.get("lat"),
+                        "lng": loc.get("lng"),
+                    }
+                )
+            if results:
+                return results
+        except Exception:
+            pass
+
+    # Fallback local match if key missing/unavailable
+    ql = q.lower()
+    fallback = []
+    for area_name, (lat, lng) in AREA_COORDS.items():
+        if ql in area_name.lower() or ql in "bengaluru":
+            fallback.append(
+                {
+                    "source": "local",
+                    "place_id": "",
+                    "main_text": area_name,
+                    "secondary_text": f"{area_name}, Bengaluru",
+                    "description": f"{area_name}, Bengaluru",
+                    "lat": lat,
+                    "lng": lng,
+                }
+            )
+    if "vijay" in ql or "benz" in ql:
+        fallback.insert(
+            0,
+            {
+                "source": "local",
+                "place_id": "",
+                "main_text": "Benz Circle, Vijayawada",
+                "secondary_text": "MG Road, Vijayawada, Andhra Pradesh 520010",
+                "description": "Benz Circle, Vijayawada, Andhra Pradesh 520010",
+                "lat": 16.4983,
+                "lng": 80.6485,
+            },
+        )
+    return fallback[:6]
+
+
+def ola_place_details(place_id: str, api_key: str = "") -> dict | None:
+    if not place_id or not api_key:
+        return None
+    import json
+    import urllib.parse
+    import urllib.request
+
+    params = urllib.parse.urlencode({"place_id": place_id, "api_key": api_key})
+    url = f"https://api.olamaps.io/places/v1/details?{params}"
+    try:
+        with urllib.request.urlopen(url, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        res = data.get("result") or {}
+        loc = ((res.get("geometry") or {}).get("location") or {})
+        parsed = _parse_ola_components(
+            res.get("address_components"),
+            res.get("formatted_address", ""),
+            res.get("name", ""),
+        )
+        parsed["lat"] = loc.get("lat")
+        parsed["lng"] = loc.get("lng")
+        return parsed
+    except Exception:
+        return None
+
+
+def ola_reverse_geocode(lat: float, lng: float, api_key: str = "") -> dict:
+    if api_key:
+        import json
+        import urllib.parse
+        import urllib.request
+
+        params = urllib.parse.urlencode({"latlng": f"{lat},{lng}", "api_key": api_key})
+        url = f"https://api.olamaps.io/places/v1/reverse-geocode?{params}"
+        try:
+            with urllib.request.urlopen(url, timeout=5) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            results = data.get("results") or []
+            if results:
+                r0 = results[0]
+                parsed = _parse_ola_components(
+                    r0.get("address_components"),
+                    r0.get("formatted_address", ""),
+                    r0.get("name", ""),
+                )
+                parsed["lat"] = round(lat, 6)
+                parsed["lng"] = round(lng, 6)
+                parsed["source"] = "ola"
+                return parsed
+        except Exception:
+            pass
+
+    return {
+        "source": "fallback",
+        "lat": round(lat, 6),
+        "lng": round(lng, 6),
+        "line1": "",
+        "area": f"{lat:.4f}, {lng:.4f}",
+        "city": "",
+        "pincode": "",
+        "formatted_address": f"Pinned location ({lat:.5f}, {lng:.5f})",
+    }

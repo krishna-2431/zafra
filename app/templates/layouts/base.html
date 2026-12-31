@@ -22,10 +22,11 @@
         <span class="brand-name">{{ brand_name }}</span>
       </a>
 
-      <span class="header-loc">
+      <button type="button" class="header-loc" data-open-location-modal aria-label="Choose delivery location">
         {{ icon("map-pin", 17) }}
-        <span>{{ default_city }}</span>
-      </span>
+        <span data-current-location-label class="header-loc-text">{{ selected_location.label }}</span>
+        {{ icon("chevron-down", 15) }}
+      </button>
 
       <form action="{{ url_for('customer.search_page') }}" method="get" class="header-search-form" role="search">
         {{ icon("search", 19) }}
@@ -65,6 +66,12 @@
     </div>
 
     <div class="mobile-nav-drawer" id="mobile-nav-drawer" hidden>
+      <div class="fluid-wrap" style="margin-bottom:0.65rem;">
+        <button type="button" class="btn btn-secondary btn-full btn-sm" data-open-location-modal style="justify-content:space-between;">
+          <span style="display:inline-flex;align-items:center;gap:0.45rem;">{{ icon("map-pin", 16) }} <span data-current-location-label>{{ selected_location.label }}</span></span>
+          <span class="faint" style="font-size:0.78rem;">Change</span>
+        </button>
+      </div>
       <div class="fluid-wrap mobile-nav-grid">
         <a href="{{ url_for('customer.home') }}" class="mnav-link {% if request.endpoint == 'customer.home' %}is-active{% endif %}">{{ icon("home", 18) }} Home</a>
         <a href="{{ url_for('restaurants.list_restaurants') }}" class="mnav-link {% if request.blueprint == 'restaurants' %}is-active{% endif %}">{{ icon("store", 18) }} Restaurants</a>
@@ -144,11 +151,13 @@
 
   {% include "components/_dish_modal.html" %}
   {% include "components/_confirm_modal.html" %}
+  {% include "components/_location_modal.html" %}
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
   <script src="{{ url_for('static', filename='js/core.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/dish-modal.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/location-picker.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

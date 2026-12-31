@@ -1,5 +1,5 @@
 import secrets
-from flask import Blueprint, current_app, request
+from flask import Blueprint, current_app, request, session
 from flask_login import current_user, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 from app.extensions import db, limiter
@@ -652,3 +652,60 @@ def api_owner_delete_dish(dish_id: int):
     except owner_service.OwnerError as err:
         return api_error(err.message, err.status_code)
     return api_ok({}, "Dish deleted.")
+
+
+# --- Location Picker & Ola Maps Geocoding ---
+@bp.get("/location/autocomplete")
+def api_location_autocomplete():
+    q = clean_text(request.args.get("q", ""), 120)
+    results = geo_service.ola_autocomplete(q, current_app.config.get("OLA_MAPS_API_KEY", ""))
+    return api_ok({"predictions": results})
+
+
+@bp.get("/location/details")
+def api_location_details():
+    place_id = clean_text(request.args.get("place_id", ""), 200)
+    if not place_id:
+        return api_error("Missing place_id.", 400)
+    details = geo_service.ola_place_details(place_id, current_app.config.get("OLA_MAPS_API_KEY", ""))
+    if details is None:
+        return api_error("Could not fetch place details.", 404)
+    return api_ok({"place": details})
+
+
+@bp.get("/location/reverse")
+def api_location_reverse():
+    coords, coord_err = geo_service.validate_coords(request.args.get("lat"), request.args.get("lng"))
+    if coord_err:
+        return api_error(coord_err, 400)
+    place = geo_service.ola_reverse_geocode(
+        coords[0], coords[1], current_app.config.get("OLA_MAPS_API_KEY", "")
+    )
+    return api_ok({"place": place})
+
+
+@bp.post("/location/select")
+def api_location_select():
+    payload = request.get_json(silent=True) or {}
+    label = clean_text(payload.get("label", ""), 60)
+    city = clean_text(payload.get("city", ""), 80) or current_app.config["DEFAULT_CITY"]
+    area = clean_text(payload.get("area", ""), 120)
+    formatted = clean_text(payload.get("formatted_address", ""), 260) or label or city
+    lat_val, lng_val = 12.9716, 77.5946
+    if payload.get("lat") not in (None, "") and payload.get("lng") not in (None, ""):
+        coords, coord_err = geo_service.validate_coords(payload.get("lat"), payload.get("lng"))
+        if coord_err:
+            return api_error(coord_err, 400)
+        lat_val, lng_val = coords
+    short_label = (label or area or city)[:28]
+    loc = {
+        "label": short_label,
+        "city": city,
+        "area": area,
+        "formatted_address": formatted,
+        "lat": lat_val,
+        "lng": lng_val,
+    }
+    session["selected_location"] = loc
+    session.modified = True
+    return api_ok({"location": loc}, f"Delivery location set to {short_label}.")

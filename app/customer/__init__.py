@@ -1,5 +1,5 @@
 import secrets
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from app.extensions import db
 from app.models import (
@@ -259,7 +259,12 @@ def addresses_page():
                 return redirect(url_for("customer.addresses_page"))
 
     addresses = Address.query.filter_by(user_id=current_user.id).order_by(Address.is_default.desc(), Address.updated_at.desc()).all()
-    return render_template("customer/addresses.html", addresses=addresses, errors=errors)
+    return render_template(
+        "customer/addresses.html",
+        addresses=addresses,
+        errors=errors,
+        ola_maps_api_key=current_app.config.get("OLA_MAPS_API_KEY", ""),
+    )
 
 
 @bp.route("/profile", methods=["GET", "POST"])

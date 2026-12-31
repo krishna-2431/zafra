@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, session
 from flask_login import current_user
 from flask_wtf.csrf import CSRFError, generate_csrf
 from sqlalchemy.exc import SQLAlchemyError
@@ -119,10 +119,19 @@ def create_app(config_object=None) -> Flask:
                 }
             except SQLAlchemyError:
                 db.session.rollback()
+        selected_location = session.get("selected_location") or {
+            "label": app.config["DEFAULT_CITY"],
+            "city": app.config["DEFAULT_CITY"],
+            "area": "",
+            "lat": 12.9716,
+            "lng": 77.5946,
+            "formatted_address": app.config["DEFAULT_CITY"],
+        }
         return {
             "brand_name": app.config["BRAND_NAME"],
             "brand_tagline": app.config["BRAND_TAGLINE"],
             "default_city": app.config["DEFAULT_CITY"],
+            "selected_location": selected_location,
             "csrf_token_value": generate_csrf(),
             "nav_cart": cart_summary,
         }
